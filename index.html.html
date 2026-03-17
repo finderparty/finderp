@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#e040fb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Finder">
+<meta name="description" content="Find your party with your finger — L'app pour trouver des soirées en Suisse romande">
+<title>Finder — find your party with your finger</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- ═══════════════════════════════════
+  FIREBASE SDK
+═══════════════════════════════════ -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+<!-- ═══════════════════════════════════
+  GOOGLE ADSENSE — Remplace ca-pub-XXXXXXXXXXXXXXXX
+  par ton vrai ID AdSense quand tu l'auras
+═══════════════════════════════════ -->
+<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+
+<!-- ═══════════════════════════════════
+  QR CODE LIBRARY
+═══════════════════════════════════ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+:root{
+  --bg:#0a0a0f;--bg2:#12121a;--bg3:#1a1a26;--bg4:#222232;
+  --card:#16161f;--border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);
+  --text:#f0f0f8;--text2:#9090b0;--text3:#5a5a7a;
+  --grad2:linear-gradient(135deg,#e040fb,#448aff);
+  --pink:#e040fb;--blue:#448aff;--purple:#7c4dff;
+  --green:#00e676;--red:#ff4060;--gold:#ffd700;
+  --radius:22px;--radius-sm:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:#050508;font-family:'Outfit',sans-serif;overflow:hidden;}
+.app-wrapper{display:flex;align-items:center;justify-content:center;min-height:100vh;
+  background:radial-gradient(ellipse at 20% 20%,rgba(224,64,251,0.08),transparent 50%),
+             radial-gradient(ellipse at 80% 80%,rgba(68,138,255,0.08),transparent 50%),#050508;}
+.phone{width:390px;height:844px;background:var(--bg);border-radius:52px;
+  border:1.5px solid rgba(255,255,255,0.12);overflow:hidden;position:relative;
+  display:flex;flex-direction:column;
+  box-shadow:0 40px 80px rgba(0,0,0,0.8),0 0 0 1px rgba(255,255,255,0.04) inset;}
+@media(max-width:430px){
+  .phone{width:100vw;height:100vh;border-radius:0;border:none;}
+  .app-wrapper{padding:0;}
+}
+.di{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:120px;height:34px;background:#000;border-radius:20px;z-index:100;}
+.screen{display:none;flex-direction:column;height:100%;}
+.screen.active{display:flex;}
+.status{display:flex;justify-content:space-between;align-items:center;padding:56px 26px 0;font-size:13px;font-weight:500;color:var(--text);flex-shrink:0;}
+.navbar{display:flex;justify-content:space-around;align-items:center;padding:8px 12px 24px;background:var(--bg);border-top:1px solid var(--border);flex-shrink:0;}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:4px 10px;border-radius:12px;transition:all 0.2s;background:none;border:none;}
+.nav-btn.active{background:rgba(224,64,251,0.1);}
+.nav-btn svg{width:20px;height:20px;stroke:var(--text3);fill:none;stroke-width:2;}
+.nav-btn span{font-size:9px;font-weight:500;color:var(--text3);}
+.nav-btn.active svg{stroke:var(--pink);}
+.nav-btn.active span{color:var(--pink);}
+.gt{background:var(--grad2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.btn-grad{width:100%;padding:15px;background:var(--grad2);color:#fff;font-family:'Outfit',sans-serif;font-size:15px;font-weight:600;border:none;border-radius:var(--radius);cursor:pointer;transition:opacity 0.2s,transform 0.1s;}
+.btn-grad:active{transform:scale(0.98);}
+.btn-outline{width:100%;padding:14px;background:transparent;color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;border:1px solid var(--border2);border-radius:var(--radius);cursor:pointer;}
+.btn-sm{padding:8px 16px;border-radius:20px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:500;cursor:pointer;border:none;}
+.btn-sm-grad{background:var(--grad2);color:#fff;}
+.btn-sm-out{background:transparent;border:1px solid var(--border2);color:var(--text2);}
+.input-group{margin-bottom:12px;}
+.input-label{color:var(--text2);font-size:11px;font-weight:500;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:6px;display:block;}
+.input-field{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;padding:12px 14px;transition:border 0.2s;}
+.input-field:focus{outline:none;border-color:var(--purple);}
+.input-field::placeholder{color:var(--text3);}
+select.input-field{appearance:none;}
+textarea.input-field{resize:none;}
+.content{flex:1;overflow-y:auto;}
+.content::-webkit-scrollbar{display:none;}
+.tag{background:rgba(224,64,251,0.12);color:var(--pink);font-size:11px;font-weight:500;padding:4px 10px;border-radius:20px;display:inline-block;}
+.tag-blue{background:rgba(68,138,255,0.12);color:var(--blue);}
+.tag-green{background:rgba(0,230,118,0.12);color:var(--green);}
+.tag-gold{background:rgba(255,215,0,0.12);color:var(--gold);}
+.tag-red{background:rgba(255,64,96,0.12);color:var(--red);}
+.interest-chip{padding:7px 13px;border-radius:30px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);color:var(--text2);background:transparent;transition:all 0.2s;font-family:'Outfit',sans-serif;}
+.interest-chip.selected{background:rgba(224,64,251,0.15);border-color:var(--pink);color:var(--pink);}
+.interests-grid{display:flex;flex-wrap:wrap;gap:7px;}
+.toast{position:absolute;bottom:90px;left:14px;right:14px;background:var(--bg4);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:11px 13px;color:var(--text);font-size:13px;z-index:600;display:none;align-items:center;gap:9px;box-shadow:0 8px 32px rgba(0,0,0,0.5);}
+.toast.show{display:flex;animation:slideUp 0.3s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.toggle{width:42px;height:24px;border-radius:12px;background:var(--bg4);position:relative;cursor:pointer;transition:background 0.3s;border:1px solid var(--border2);flex-shrink:0;}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left 0.3s;}
+.toggle.active{background:var(--pink);border-color:var(--pink);}
+.toggle.active::after{left:20px;}
+.step-dots{display:flex;gap:5px;justify-content:center;margin:10px 0;}
+.dot{width:5px;height:5px;border-radius:3px;background:var(--border2);transition:all 0.3s;}
+.dot.active{width:18px;background:var(--pink);}
+.reg-step{display:none;flex-direction:column;}
+.reg-step.active{display:flex;}
+.bubble{max-width:74%;padding:9px 13px;border-radius:17px;font-size:13px;line-height:1.5;}
+.bubble-in{background:var(--bg3);color:var(--text);border-bottom-left-radius:4px;align-self:flex-start;}
+.bubble-out{background:var(--grad2);color:#fff;border-bottom-right-radius:4px;align-self:flex-end;}
+.menu-row{display:flex;align-items:center;gap:12px;padding:13px 20px;border-bottom:1px solid var(--border);cursor:pointer;transition:background 0.15s;color:var(--text);font-size:14px;}
+.menu-row:hover{background:var(--bg3);}
+.menu-icon{width:32px;height:32px;border-radius:9px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600;}
+.badge-gold{background:rgba(255,215,0,0.15);color:var(--gold);border:1px solid rgba(255,215,0,0.3);}
+.badge-pink{background:rgba(224,64,251,0.15);color:var(--pink);border:1px solid rgba(224,64,251,0.3);}
+.badge-blue{background:rgba(68,138,255,0.15);color:var(--blue);border:1px solid rgba(68,138,255,0.3);}
+.badge-green{background:rgba(0,230,118,0.15);color:var(--green);border:1px solid rgba(0,230,118,0.3);}
+.star{font-size:22px;cursor:pointer;filter:grayscale(1);transition:filter 0.15s;}
+.star.lit{filter:grayscale(0);}
+.req-card{background:var(--bg3);border-radius:14px;padding:13px;margin-bottom:10px;border:1px solid var(--border);}
+.dbox{background:var(--bg3);border-radius:10px;padding:9px 11px;border:1px solid var(--border);}
+.dbox-lbl{color:var(--text3);font-size:9px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px;}
+.dbox-val{color:var(--text);font-size:11px;font-weight:500;line-height:1.4;}
+.participant-row{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--border);}
+/* SWIPE */
+#swipe-zone{position:relative;width:100%;flex:1;overflow:hidden;touch-action:none;}
+.swipe-card{position:absolute;width:calc(100% - 26px);left:13px;bottom:0;border-radius:24px;overflow:hidden;cursor:grab;user-select:none;box-shadow:0 8px 36px rgba(0,0,0,0.6);border:1px solid var(--border2);background:var(--card);}
+.card-banner{height:190px;position:relative;display:flex;align-items:center;justify-content:center;}
+.card-grad-ov{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.88));padding:15px 14px 10px;}
+.card-body{background:var(--card);padding:10px 14px 12px;}
+.compat-bg{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;}
+.compat-fill{height:100%;border-radius:3px;background:var(--grad2);}
+.swipe-lbl-j{position:absolute;top:15px;left:13px;z-index:20;background:rgba(0,230,118,0.15);border:3px solid var(--green);color:var(--green);font-size:16px;font-weight:800;padding:5px 12px;border-radius:8px;opacity:0;transform:rotate(-12deg);pointer-events:none;}
+.swipe-lbl-p{position:absolute;top:15px;right:13px;z-index:20;background:rgba(255,64,96,0.15);border:3px solid var(--red);color:var(--red);font-size:16px;font-weight:800;padding:5px 12px;border-radius:8px;opacity:0;transform:rotate(12deg);pointer-events:none;}
+.action-btns{display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 18px 0;flex-shrink:0;}
+.act-btn{border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.15s;}
+.act-btn:active{transform:scale(0.88);}
+.act-pass{width:50px;height:50px;background:rgba(255,64,96,0.1);border:2px solid rgba(255,64,96,0.3);font-size:19px;}
+.act-join{width:64px;height:64px;background:var(--grad2);font-size:25px;box-shadow:0 4px 20px rgba(224,64,251,0.4);}
+.act-info{width:42px;height:42px;background:rgba(68,138,255,0.1);border:2px solid rgba(68,138,255,0.3);font-size:16px;}
+.match-overlay{position:absolute;inset:0;z-index:200;background:rgba(10,10,15,0.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;animation:fadeIn 0.4s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.empty-stack{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:14px;padding:40px;text-align:center;}
+.crit-chip{padding:7px 13px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border);color:var(--text2);background:transparent;transition:all 0.2s;font-family:'Outfit',sans-serif;font-weight:500;}
+.crit-chip.sel{border-color:var(--pink);color:var(--pink);background:rgba(224,64,251,0.1);}
+.verify-upload{border:2px dashed var(--border2);border-radius:14px;padding:22px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:border 0.2s;margin:12px 0;}
+.verify-upload:hover{border-color:var(--pink);}
+.points-bar{height:7px;background:var(--bg3);border-radius:4px;overflow:hidden;margin:5px 0;}
+.points-fill{height:100%;border-radius:4px;background:var(--grad2);}
+/* AD SLOT */
+.ad-slot{background:var(--bg3);border:1px solid var(--border);border-radius:12px;margin:0 14px 10px;padding:10px 14px;display:flex;align-items:center;gap:8px;min-height:60px;justify-content:center;}
+.ad-label{font-size:9px;color:var(--text3);background:var(--bg4);padding:2px 5px;border-radius:3px;position:absolute;top:4px;left:4px;}
+/* INSTALL PROMPT */
+.install-prompt{background:linear-gradient(135deg,rgba(224,64,251,0.15),rgba(68,138,255,0.15));border:1px solid rgba(224,64,251,0.25);border-radius:14px;margin:0 14px 10px;padding:11px 13px;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+/* ADMIN */
+.admin-stat{background:var(--bg3);border-radius:12px;padding:14px;border:1px solid var(--border);text-align:center;}
+.admin-stat-n{font-size:28px;font-weight:800;background:var(--grad2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.admin-stat-l{color:var(--text3);font-size:11px;margin-top:3px;}
+.admin-row{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--border);font-size:13px;}
+/* MODAL */
+.modal-bg{position:absolute;inset:0;z-index:400;background:rgba(0,0,0,0.7);display:flex;align-items:flex-end;}
+.modal-box{background:var(--bg2);border-radius:28px 28px 0 0;width:100%;padding:22px 22px 38px;border-top:1px solid var(--border2);max-height:85%;overflow-y:auto;}
+.modal-box::-webkit-scrollbar{display:none;}
+/* LOADER */
+.spinner{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--pink);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+/* BANNER COLORS */
+.b1{background:linear-gradient(135deg,#1a0530,#4a1580);}
+.b2{background:linear-gradient(135deg,#051535,#1a3d8a);}
+.b3{background:linear-gradient(135deg,#200530,#6e1060);}
+.b4{background:linear-gradient(135deg,#0a1a30,#0a3a5a);}
+.b5{background:linear-gradient(135deg,#151530,#3030a0);}
+.b6{background:linear-gradient(135deg,#1a1505,#5a4a00);}
+.b7{background:linear-gradient(135deg,#05150a,#0a4a20);}
+/* NOTIFICATION DOT */
+.notif-dot-badge{position:absolute;top:-2px;right:-2px;width:7px;height:7px;background:var(--pink);border-radius:50%;border:2px solid var(--bg);}
+/* FRIEND ROW */
+.friend-row{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--border);}
+/* FILTER CHIPS */
+.filter-chips{display:flex;gap:7px;padding:0 14px 10px;overflow-x:auto;flex-shrink:0;}
+.filter-chips::-webkit-scrollbar{display:none;}
+.fchip{flex-shrink:0;padding:7px 14px;border-radius:20px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);color:var(--text2);background:transparent;transition:all 0.2s;}
+.fchip.active{background:var(--pink);border-color:var(--pink);color:#fff;}
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+<div class="phone" id="phone">
+<div class="di"></div>
+<div class="toast" id="toast"><span id="ti">✅</span><span id="tm"></span></div>
+
+<!-- ══════════════════════════════════════
+  LOADING
+══════════════════════════════════════ -->
+<div class="screen active" id="s-loading">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;">
+    <svg width="96" height="96" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#e040fb"/><stop offset="50%" style="stop-color:#7c4dff"/><stop offset="100%" style="stop-color:#448aff"/>
+        </linearGradient>
+        <linearGradient id="lg2" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#e040fb"/><stop offset="100%" style="stop-color:#448aff"/>
+        </linearGradient>
+      </defs>
+      <rect width="100" height="100" rx="22" fill="#1a1a26"/>
+      <circle cx="43" cy="43" r="22" fill="none" stroke="url(#lg1)" stroke-width="5"/>
+      <polygon points="43,23 61,43 25,43" fill="none" stroke="url(#lg2)" stroke-width="3" stroke-linejoin="round"/>
+      <line x1="43" y1="43" x2="43" y2="55" stroke="url(#lg2)" stroke-width="3"/>
+      <line x1="37" y1="55" x2="49" y2="55" stroke="url(#lg2)" stroke-width="3"/>
+      <circle cx="56" cy="27" r="3" fill="#e040fb"/>
+      <line x1="56" y1="30" x2="52" y2="34" stroke="#e040fb" stroke-width="2"/>
+      <line x1="59" y1="59" x2="73" y2="73" stroke="url(#lg1)" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+    <div style="font-size:34px;font-weight:800;" class="gt">finder</div>
+    <div style="color:var(--text2);font-size:13px;">find your party with your finger</div>
+    <div class="spinner"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  SPLASH
+══════════════════════════════════════ -->
+<div class="screen" id="s-splash">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 26px;gap:18px;position:relative;overflow:hidden;">
+    <div style="position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(224,64,251,0.18),transparent 70%);top:-70px;left:-70px;pointer-events:none;"></div>
+    <div style="position:absolute;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(68,138,255,0.18),transparent 70%);bottom:-50px;right:-50px;pointer-events:none;"></div>
+    <svg width="86" height="86" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="slg1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#e040fb"/><stop offset="50%" style="stop-color:#7c4dff"/><stop offset="100%" style="stop-color:#448aff"/>
+        </linearGradient>
+        <linearGradient id="slg2" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#e040fb"/><stop offset="100%" style="stop-color:#448aff"/>
+        </linearGradient>
+      </defs>
+      <rect width="100" height="100" rx="22" fill="#1a1a26"/>
+      <circle cx="43" cy="43" r="22" fill="none" stroke="url(#slg1)" stroke-width="5"/>
+      <polygon points="43,23 61,43 25,43" fill="none" stroke="url(#slg2)" stroke-width="3" stroke-linejoin="round"/>
+      <line x1="43" y1="43" x2="43" y2="55" stroke="url(#slg2)" stroke-width="3"/>
+      <line x1="37" y1="55" x2="49" y2="55" stroke="url(#slg2)" stroke-width="3"/>
+      <circle cx="56" cy="27" r="3" fill="#e040fb"/>
+      <line x1="56" y1="30" x2="52" y2="34" stroke="#e040fb" stroke-width="2"/>
+      <line x1="59" y1="59" x2="73" y2="73" stroke="url(#slg1)" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+    <div style="font-size:46px;font-weight:800;letter-spacing:-1px;" class="gt">finder</div>
+    <div style="color:var(--text2);font-size:13px;text-align:center;line-height:1.7;">find your party with your finger</div>
+    <div style="display:flex;flex-direction:column;gap:10px;width:100%;margin-top:4px;">
+      <button class="btn-grad" onclick="show('s-register')">Créer un compte</button>
+      <button class="btn-outline" onclick="show('s-login')">J'ai déjà un compte</button>
+    </div>
+    <div style="color:var(--text3);font-size:11px;text-align:center;line-height:1.6;">En continuant tu acceptes nos <span style="color:var(--pink);cursor:pointer;" onclick="show('s-cgu')">CGU</span> et notre <span style="color:var(--pink);cursor:pointer;" onclick="show('s-privacy')">Politique de confidentialité</span></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  LOGIN
+══════════════════════════════════════ -->
+<div class="screen" id="s-login">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:6px 18px 0;"><button onclick="show('s-splash')" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;">←</button></div>
+  <div class="content" style="padding:16px 22px;">
+    <div style="margin-bottom:22px;">
+      <div style="font-size:30px;font-weight:800;" class="gt">finder</div>
+      <div style="color:var(--text2);font-size:13px;margin-top:5px;">Content de te revoir 🎉</div>
+    </div>
+    <div class="input-group"><label class="input-label">Email</label><input class="input-field" type="email" placeholder="ton@email.com" id="login-email"></div>
+    <div class="input-group"><label class="input-label">Mot de passe</label><input class="input-field" type="password" placeholder="••••••••" id="login-pw"></div>
+    <div style="text-align:right;margin-bottom:18px;"><span style="color:var(--pink);font-size:12px;cursor:pointer;" onclick="resetPassword()">Mot de passe oublié ?</span></div>
+    <button class="btn-grad" onclick="doLogin()" id="login-btn">Se connecter</button>
+    <div id="login-error" style="color:var(--red);font-size:12px;text-align:center;margin-top:10px;display:none;"></div>
+    <div style="text-align:center;color:var(--text3);margin:14px 0;font-size:11px;">— ou —</div>
+    <button class="btn-outline" onclick="show('s-register')">Créer un compte</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  REGISTER
+══════════════════════════════════════ -->
+<div class="screen" id="s-register">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:6px 18px 0;display:flex;align-items:center;justify-content:space-between;">
+    <button onclick="show('s-splash')" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;">←</button>
+    <div class="step-dots"><div class="dot active" id="d1"></div><div class="dot" id="d2"></div><div class="dot" id="d3"></div><div class="dot" id="d4"></div></div>
+    <div style="width:28px;"></div>
+  </div>
+  <div class="content" style="padding:14px 22px;">
+    <!-- STEP 1 -->
+    <div class="reg-step active" id="step1">
+      <div style="margin-bottom:16px;"><div style="color:var(--text);font-size:22px;font-weight:700;">Bienvenue 👋</div><div style="color:var(--text2);font-size:13px;margin-top:4px;">Crée ton compte gratuitement</div></div>
+      <div class="input-group"><label class="input-label">Prénom</label><input class="input-field" id="r-prenom" placeholder="Liam"></div>
+      <div class="input-group"><label class="input-label">Nom</label><input class="input-field" id="r-nom" placeholder="Beeri"></div>
+      <div class="input-group"><label class="input-label">Email</label><input class="input-field" id="r-email" type="email" placeholder="liam@email.com"></div>
+      <div class="input-group"><label class="input-label">Mot de passe</label><input class="input-field" id="r-pw" type="password" placeholder="Min. 6 caractères"></div>
+      <div style="background:rgba(68,138,255,0.07);border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+        <div style="color:var(--text2);font-size:11px;line-height:1.6;">📧 Un email de confirmation sera envoyé à ton adresse pour vérifier ton compte.</div>
+      </div>
+      <button class="btn-grad" onclick="goStep(2)">Continuer →</button>
+    </div>
+    <!-- STEP 2 -->
+    <div class="reg-step" id="step2">
+      <div style="margin-bottom:14px;"><div style="color:var(--text);font-size:22px;font-weight:700;">Ton profil 🎨</div><div style="color:var(--text2);font-size:13px;margin-top:4px;">Présente-toi à la communauté</div></div>
+      <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:14px;">
+        <div id="reg-av" style="width:72px;height:72px;border-radius:50%;background:var(--grad2);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:3px solid var(--border2);" onclick="cycleEmoji()">😊</div>
+        <span style="color:var(--pink);font-size:11px;margin-top:6px;cursor:pointer;" onclick="cycleEmoji()">Changer l'avatar</span>
+      </div>
+      <div class="input-group"><label class="input-label">Nom d'utilisateur</label><input class="input-field" id="r-uname" placeholder="@liam_finder"></div>
+      <div class="input-group"><label class="input-label">Description</label><textarea class="input-field" id="r-bio" rows="2" placeholder="Parle de toi..."></textarea></div>
+      <div class="input-group"><label class="input-label">Ville</label><input class="input-field" id="r-city" placeholder="Sion, Valais"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-outline" style="flex:1;" onclick="goStep(1)">← Retour</button>
+        <button class="btn-grad" style="flex:2;" onclick="goStep(3)">Continuer →</button>
+      </div>
+    </div>
+    <!-- STEP 3 -->
+    <div class="reg-step" id="step3">
+      <div style="margin-bottom:12px;"><div style="color:var(--text);font-size:22px;font-weight:700;">Tes intérêts 🎯</div><div style="color:var(--text2);font-size:13px;margin-top:4px;">Pour te suggérer les bonnes soirées</div></div>
+      <div class="interests-grid" id="reg-interests">
+        <button class="interest-chip" onclick="toggleInterest(this)">🎵 Musique</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🎭 Déguisements</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🍸 Cocktails</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🕺 Danse</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🎮 Gaming</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🏋️ Sport</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🎨 Art</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🍕 Foodie</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🎬 Cinéma</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">✈️ Voyage</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:16px;">
+        <button class="btn-outline" style="flex:1;" onclick="goStep(2)">← Retour</button>
+        <button class="btn-grad" style="flex:2;" onclick="goStep(4)">Continuer →</button>
+      </div>
+    </div>
+    <!-- STEP 4 — VERIFICATION ID -->
+    <div class="reg-step" id="step4">
+      <div style="margin-bottom:12px;"><div style="color:var(--text);font-size:22px;font-weight:700;">Vérification d'identité 🪪</div><div style="color:var(--text2);font-size:13px;margin-top:4px;">Obligatoire · 18 ans minimum · Vérifie ton genre</div></div>
+      <div style="background:var(--bg3);border-radius:14px;border:1px solid var(--border2);padding:14px;">
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <div class="id-type-btn sel" id="idt-card" onclick="selIdType('card')" style="flex:1;background:var(--bg4);border-radius:9px;padding:9px;text-align:center;cursor:pointer;border:1px solid var(--pink);">
+            <div style="font-size:22px;">🪪</div><div style="color:var(--text2);font-size:10px;margin-top:3px;">Carte ID</div>
+          </div>
+          <div class="id-type-btn" id="idt-pass" onclick="selIdType('pass')" style="flex:1;background:var(--bg4);border-radius:9px;padding:9px;text-align:center;cursor:pointer;border:1px solid var(--border);">
+            <div style="font-size:22px;">📕</div><div style="color:var(--text2);font-size:10px;margin-top:3px;">Passeport</div>
+          </div>
+          <div class="id-type-btn" id="idt-permit" onclick="selIdType('permit')" style="flex:1;background:var(--bg4);border-radius:9px;padding:9px;text-align:center;cursor:pointer;border:1px solid var(--border);">
+            <div style="font-size:22px;">🚗</div><div style="color:var(--text2);font-size:10px;margin-top:3px;">Permis</div>
+          </div>
+        </div>
+        <div class="verify-upload" id="upload-zone" onclick="simulateUpload()">
+          <div id="upload-icon" style="font-size:32px;">📷</div>
+          <div id="upload-text" style="color:var(--text2);font-size:12px;">Appuie pour photographier le recto</div>
+          <div style="color:var(--text3);font-size:10px;">JPG/PNG · Max 10MB</div>
+        </div>
+        <div id="upload-ok" style="display:none;background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.3);border-radius:10px;padding:9px;margin-bottom:10px;text-align:center;">
+          <div style="color:var(--green);font-size:12px;font-weight:600;">✅ Identité vérifiée · Âge confirmé · Genre confirmé</div>
+          <div style="color:var(--text3);font-size:10px;margin-top:2px;">Données supprimées sous 24h · Conforme RGPD</div>
+        </div>
+        <div style="background:rgba(68,138,255,0.06);border-radius:9px;padding:9px 11px;">
+          <div style="color:var(--text3);font-size:10px;line-height:1.6;">🔒 Chiffrement AES-256 · Conforme RGPD · Utilisé uniquement pour confirmer l'âge (18+) et le genre pour les soirées à critères</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn-outline" style="flex:1;" onclick="goStep(3)">← Retour</button>
+        <button class="btn-grad" style="flex:2;" onclick="finishRegister()" id="reg-finish-btn">C'est parti 🎉</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  HOME — SWIPE
+══════════════════════════════════════ -->
+<div class="screen" id="s-home">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <!-- INSTALL PROMPT -->
+  <div class="install-prompt" id="install-prompt" style="display:none;">
+    <div style="font-size:28px;">📲</div>
+    <div style="flex:1;"><div style="color:var(--text);font-size:12px;font-weight:600;">Installer Finder sur ton téléphone</div><div style="color:var(--text3);font-size:10px;">Accès rapide depuis ton écran d'accueil</div></div>
+    <button onclick="installPWA()" style="background:var(--grad2);border:none;color:#fff;padding:7px 13px;border-radius:20px;font-family:'Outfit',sans-serif;font-size:11px;font-weight:600;cursor:pointer;">Installer</button>
+    <button onclick="document.getElementById('install-prompt').style.display='none'" style="background:none;border:none;color:var(--text3);font-size:16px;cursor:pointer;">✕</button>
+  </div>
+  <div style="padding:6px 16px 0;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+    <div style="font-size:22px;font-weight:800;" class="gt">finder</div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button onclick="show('s-notifs')" style="background:none;border:none;cursor:pointer;position:relative;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="notif-dot-badge"></div>
+      </button>
+      <div id="home-av" style="width:30px;height:30px;border-radius:50%;background:var(--grad2);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="show('s-profile')">LB</div>
+    </div>
+  </div>
+  <div style="padding:4px 16px 6px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+    <div style="color:var(--text2);font-size:11px;" id="swipe-ctr">🎉 Chargement...</div>
+    <span class="tag tag-green" style="font-size:10px;cursor:pointer;" id="location-tag" onclick="getLocation()">📍 Localiser</span>
+  </div>
+  <!-- FILTER CHIPS -->
+  <div class="filter-chips">
+    <button class="fchip active" onclick="filterEvents(this,'all')">Tout</button>
+    <button class="fchip" onclick="filterEvents(this,'today')">Aujourd'hui</button>
+    <button class="fchip" onclick="filterEvents(this,'weekend')">Week-end</button>
+    <button class="fchip" onclick="filterEvents(this,'dance')">🕺 Danse</button>
+    <button class="fchip" onclick="filterEvents(this,'cocktail')">🍸 Cocktails</button>
+    <button class="fchip" onclick="filterEvents(this,'girls')">👩 Filles</button>
+    <button class="fchip" onclick="filterEvents(this,'free')">Gratuit</button>
+  </div>
+  <!-- AD SLOT -->
+  <div class="ad-slot" style="position:relative;">
+    <div class="ad-label">PUB</div>
+    <!-- AdSense tag ici quand approuvé -->
+    <div style="color:var(--text3);font-size:11px;">Espace publicitaire · Google AdSense</div>
+  </div>
+  <div id="swipe-zone"></div>
+  <div class="action-btns">
+    <button class="act-btn act-pass" onclick="swipeCard('left')" title="Passer">❌</button>
+    <button class="act-btn act-info" onclick="toggleInfo()" title="Détails">ℹ️</button>
+    <button class="act-btn act-join" onclick="swipeCard('right')" title="Rejoindre">🎉</button>
+  </div>
+  <div style="display:flex;justify-content:center;gap:20px;padding:5px 0 3px;flex-shrink:0;">
+    <span style="color:var(--red);font-size:10px;">❌ Passer</span>
+    <span style="color:var(--text3);font-size:10px;">ℹ️ Détails</span>
+    <span style="color:var(--green);font-size:10px;">🎉 Rejoindre</span>
+  </div>
+  <div class="navbar">
+    <button class="nav-btn active"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Découvrir</span></button>
+    <button class="nav-btn" onclick="show('s-groups')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Soirées</span></button>
+    <button class="nav-btn" onclick="show('s-create')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Créer</span></button>
+    <button class="nav-btn" onclick="show('s-messages')"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Messages</span></button>
+    <button class="nav-btn" onclick="show('s-profile')"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  GROUPS / MES SOIRÉES
+══════════════════════════════════════ -->
+<div class="screen" id="s-groups">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:8px 18px 0;flex-shrink:0;"><div style="color:var(--text);font-size:20px;font-weight:700;">Mes soirées</div></div>
+  <div class="content" style="padding:12px 0;">
+    <!-- Demandes en attente -->
+    <div style="padding:0 18px 10px;">
+      <div style="color:var(--text);font-size:13px;font-weight:600;margin-bottom:8px;">📥 Demandes en attente <span style="background:var(--pink);color:#fff;font-size:9px;padding:2px 6px;border-radius:10px;margin-left:5px;">2</span></div>
+      <div class="req-card">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px;">
+          <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#448aff,#00e5ff);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">YM</div>
+          <div><div style="color:var(--text);font-size:13px;font-weight:500;">Yanis Moll</div><div style="color:var(--text3);font-size:10px;">veut rejoindre · Soirée Déguisements</div></div>
+          <div class="badge badge-gold" style="margin-left:auto;">⭐ 4.8</div>
+        </div>
+        <div style="display:flex;gap:7px;">
+          <button onclick="acceptReq(this,'Yanis')" style="flex:1;padding:8px;background:rgba(0,230,118,0.15);border:1px solid var(--green);color:var(--green);border-radius:9px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;cursor:pointer;">✅ Accepter</button>
+          <button onclick="rejectReq(this)" style="flex:1;padding:8px;background:rgba(255,64,96,0.1);border:1px solid var(--red);color:var(--red);border-radius:9px;font-family:'Outfit',sans-serif;font-size:12px;cursor:pointer;">❌ Refuser</button>
+        </div>
+      </div>
+      <div class="req-card">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px;">
+          <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#ff4081,#ff9100);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">MR</div>
+          <div><div style="color:var(--text);font-size:13px;font-weight:500;">Marie Roux</div><div style="color:var(--text3);font-size:10px;">veut rejoindre · Soirée Déguisements</div></div>
+          <div class="badge badge-pink" style="margin-left:auto;">🆕 Nouveau</div>
+        </div>
+        <div style="display:flex;gap:7px;">
+          <button onclick="acceptReq(this,'Marie')" style="flex:1;padding:8px;background:rgba(0,230,118,0.15);border:1px solid var(--green);color:var(--green);border-radius:9px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;cursor:pointer;">✅ Accepter</button>
+          <button onclick="rejectReq(this)" style="flex:1;padding:8px;background:rgba(255,64,96,0.1);border:1px solid var(--red);color:var(--red);border-radius:9px;font-family:'Outfit',sans-serif;font-size:12px;cursor:pointer;">❌ Refuser</button>
+        </div>
+      </div>
+    </div>
+    <!-- Groupes actifs -->
+    <div style="padding:0 18px;">
+      <div style="color:var(--text);font-size:13px;font-weight:600;margin-bottom:8px;">🎉 Mes groupes soirée</div>
+      <div style="background:var(--bg3);border-radius:13px;border:1px solid var(--border2);margin-bottom:9px;overflow:hidden;cursor:pointer;" onclick="show('s-group-chat')">
+        <div style="display:flex;align-items:center;gap:11px;padding:11px 13px;">
+          <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#1a0530,#4a1580);display:flex;align-items:center;justify-content:center;font-size:20px;">🎭</div>
+          <div style="flex:1;min-width:0;">
+            <div style="color:var(--text);font-size:13px;font-weight:600;">Soirée Déguisements</div>
+            <div style="color:var(--text3);font-size:10px;">Sam 22 mars · 21h · Monthey</div>
+            <div style="color:var(--text2);font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Charline: On se retrouve à l'entrée 🎭</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;"><span style="color:var(--text3);font-size:10px;">14:32</span><div style="width:16px;height:16px;border-radius:50%;background:var(--pink);display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;font-weight:700;">3</div></div>
+        </div>
+      </div>
+      <div style="background:var(--bg3);border-radius:13px;border:1px solid var(--border);margin-bottom:9px;overflow:hidden;cursor:pointer;" onclick="show('s-group-chat')">
+        <div style="display:flex;align-items:center;gap:11px;padding:11px 13px;">
+          <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#051535,#1a3d8a);display:flex;align-items:center;justify-content:center;font-size:20px;">🎵</div>
+          <div style="flex:1;min-width:0;">
+            <div style="color:var(--text);font-size:13px;font-weight:600;">After Work Martigny</div>
+            <div style="color:var(--text3);font-size:10px;">Ven 21 mars · 18h30 · Martigny</div>
+            <div style="color:var(--text2);font-size:11px;margin-top:2px;">Yanis: À tout à l'heure !</div>
+          </div>
+          <span style="color:var(--text3);font-size:10px;">Hier</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="navbar">
+    <button class="nav-btn" onclick="show('s-home')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Découvrir</span></button>
+    <button class="nav-btn active"><svg viewBox="0 0 24 24" fill="none" stroke="var(--pink)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span style="color:var(--pink);">Soirées</span></button>
+    <button class="nav-btn" onclick="show('s-create')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Créer</span></button>
+    <button class="nav-btn" onclick="show('s-messages')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Messages</span></button>
+    <button class="nav-btn" onclick="show('s-profile')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  GROUP CHAT
+══════════════════════════════════════ -->
+<div class="screen" id="s-group-chat">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="display:flex;align-items:center;gap:9px;padding:7px 16px;border-bottom:1px solid var(--border);flex-shrink:0;">
+    <button onclick="show('s-groups')" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;">←</button>
+    <div style="width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#1a0530,#4a1580);display:flex;align-items:center;justify-content:center;font-size:17px;">🎭</div>
+    <div style="flex:1;"><div style="color:var(--text);font-size:13px;font-weight:600;">Soirée Déguisements</div><div style="color:var(--text3);font-size:10px;" id="countdown-display">⏱️ Chargement...</div></div>
+    <button onclick="show('s-participants')" style="background:none;border:none;color:var(--blue);font-size:11px;font-weight:600;cursor:pointer;">👥 Voir</button>
+    <button onclick="showQR()" style="background:none;border:none;color:var(--pink);font-size:11px;font-weight:600;cursor:pointer;">🎟️ QR</button>
+  </div>
+  <div style="display:flex;border-bottom:1px solid var(--border);flex-shrink:0;">
+    <div id="tab-chat" style="flex:1;padding:9px;text-align:center;font-size:11px;font-weight:600;color:var(--pink);border-bottom:2px solid var(--pink);cursor:pointer;" onclick="switchGroupTab('chat')">💬 Chat</div>
+    <div id="tab-info" style="flex:1;padding:9px;text-align:center;font-size:11px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;" onclick="switchGroupTab('info')">📋 Infos</div>
+    <div id="tab-review" style="flex:1;padding:9px;text-align:center;font-size:11px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;" onclick="switchGroupTab('review')">⭐ Avis</div>
+    <div id="tab-photos" style="flex:1;padding:9px;text-align:center;font-size:11px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;" onclick="switchGroupTab('photos')">📸 Photos</div>
+  </div>
+  <!-- CHAT TAB -->
+  <div id="gtab-chat" style="flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:9px;">
+    <div style="text-align:center;color:var(--text3);font-size:10px;margin-bottom:3px;">Samedi 22 mars · Soirée Déguisements</div>
+    <div style="display:flex;gap:7px;align-items:flex-end;">
+      <div style="width:26px;height:26px;border-radius:50%;background:var(--grad2);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">CS</div>
+      <div><div style="color:var(--text3);font-size:9px;margin-bottom:2px;">Charline (organisatrice)</div><div class="bubble bubble-in">Bienvenue à tous ! 🎉</div></div>
+    </div>
+    <div style="display:flex;gap:7px;align-items:flex-end;">
+      <div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#448aff,#00e5ff);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">YM</div>
+      <div><div style="color:var(--text3);font-size:9px;margin-bottom:2px;">Yanis</div><div class="bubble bubble-in">Trop hâte ! 🎭</div></div>
+    </div>
+    <div class="bubble bubble-out" style="align-self:flex-end;">Je viens en super-héros 😄</div>
+    <div style="display:flex;gap:7px;align-items:flex-end;">
+      <div style="width:26px;height:26px;border-radius:50%;background:var(--grad2);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">CS</div>
+      <div><div style="color:var(--text3);font-size:9px;margin-bottom:2px;">Charline (organisatrice)</div><div class="bubble bubble-in">On se retrouve à l'entrée à 21h 🎭</div></div>
+    </div>
+  </div>
+  <!-- INFO TAB -->
+  <div id="gtab-info" style="display:none;flex:1;overflow-y:auto;padding:12px 16px;">
+    <div style="background:var(--bg3);border-radius:11px;padding:13px;border:1px solid var(--border);margin-bottom:10px;">
+      <div style="color:var(--text);font-size:14px;font-weight:700;margin-bottom:7px;">🎭 Soirée Déguisements</div>
+      <div style="color:var(--text2);font-size:12px;line-height:1.8;">📍 Salle communale, Monthey<br>📅 Samedi 22 mars à 21h00<br>🎵 Électro / Pop<br>👗 Déguisements obligatoires<br>💶 5 CHF · 🌍 Public · 18-35 ans</div>
+    </div>
+    <div style="background:var(--bg3);border-radius:11px;padding:13px;border:1px solid var(--border);margin-bottom:10px;">
+      <div style="color:var(--text);font-size:12px;font-weight:600;margin-bottom:7px;">📋 Programme</div>
+      <div style="color:var(--text2);font-size:11px;line-height:2.1;">21h00 · Arrivée & accueil<br>22h00 · Concours de costumes 🏆<br>00h00 · DJ set<br>03h00 · Fin de soirée</div>
+    </div>
+    <button onclick="openReportModal()" style="width:100%;padding:11px;background:rgba(255,64,96,0.08);border:1px solid rgba(255,64,96,0.25);border-radius:11px;color:var(--red);font-family:'Outfit',sans-serif;font-size:12px;cursor:pointer;font-weight:500;margin-bottom:10px;">🚨 Signaler un problème</button>
+  </div>
+  <!-- REVIEW TAB -->
+  <div id="gtab-review" style="display:none;flex:1;overflow-y:auto;padding:12px 16px;">
+    <div style="background:rgba(255,215,0,0.06);border:1px solid rgba(255,215,0,0.2);border-radius:11px;padding:11px;margin-bottom:12px;">
+      <div style="color:var(--text2);font-size:11px;line-height:1.6;">⚠️ Tes avis sont <b style="color:var(--text);">100% anonymes</b>. L'organisateur ne voit jamais ce que tu écris. Note la <b style="color:var(--text);">soirée</b>, pas la personne.</div>
+    </div>
+    <div id="review-form">
+      <div style="color:var(--text);font-size:13px;font-weight:600;margin-bottom:12px;">Note cette soirée</div>
+      <div style="margin-bottom:12px;"><div style="color:var(--text2);font-size:11px;margin-bottom:5px;">🎉 Ambiance générale</div><div style="display:flex;gap:2px;" id="sr-ambiance" data-val="0"><span class="star" onclick="rateStar('sr-ambiance',1)">⭐</span><span class="star" onclick="rateStar('sr-ambiance',2)">⭐</span><span class="star" onclick="rateStar('sr-ambiance',3)">⭐</span><span class="star" onclick="rateStar('sr-ambiance',4)">⭐</span><span class="star" onclick="rateStar('sr-ambiance',5)">⭐</span></div></div>
+      <div style="margin-bottom:12px;"><div style="color:var(--text2);font-size:11px;margin-bottom:5px;">📍 Lieu & organisation</div><div style="display:flex;gap:2px;" id="sr-lieu" data-val="0"><span class="star" onclick="rateStar('sr-lieu',1)">⭐</span><span class="star" onclick="rateStar('sr-lieu',2)">⭐</span><span class="star" onclick="rateStar('sr-lieu',3)">⭐</span><span class="star" onclick="rateStar('sr-lieu',4)">⭐</span><span class="star" onclick="rateStar('sr-lieu',5)">⭐</span></div></div>
+      <div style="margin-bottom:12px;"><div style="color:var(--text2);font-size:11px;margin-bottom:5px;">🎵 Musique & animation</div><div style="display:flex;gap:2px;" id="sr-music" data-val="0"><span class="star" onclick="rateStar('sr-music',1)">⭐</span><span class="star" onclick="rateStar('sr-music',2)">⭐</span><span class="star" onclick="rateStar('sr-music',3)">⭐</span><span class="star" onclick="rateStar('sr-music',4)">⭐</span><span class="star" onclick="rateStar('sr-music',5)">⭐</span></div></div>
+      <div style="margin-bottom:12px;"><div style="color:var(--text2);font-size:11px;margin-bottom:5px;">🤝 Accueil & rencontres</div><div style="display:flex;gap:2px;" id="sr-accueil" data-val="0"><span class="star" onclick="rateStar('sr-accueil',1)">⭐</span><span class="star" onclick="rateStar('sr-accueil',2)">⭐</span><span class="star" onclick="rateStar('sr-accueil',3)">⭐</span><span class="star" onclick="rateStar('sr-accueil',4)">⭐</span><span class="star" onclick="rateStar('sr-accueil',5)">⭐</span></div></div>
+      <div style="margin-bottom:12px;"><div style="color:var(--text2);font-size:11px;margin-bottom:5px;">✍️ Points positifs (anonyme)</div><textarea class="input-field" rows="3" placeholder="Qu'est-ce qui était bien ?" id="review-text"></textarea></div>
+      <button class="btn-grad" onclick="submitReview()">Envoyer mon avis 🎉</button>
+    </div>
+    <div style="margin-top:14px;">
+      <div style="color:var(--text);font-size:12px;font-weight:600;margin-bottom:8px;">Avis de la communauté</div>
+      <div style="background:var(--bg3);border-radius:11px;padding:11px;border:1px solid var(--border);margin-bottom:7px;">
+        <div style="display:flex;gap:7px;margin-bottom:5px;"><span style="color:var(--text3);font-size:10px;">Anonyme</span><span style="margin-left:auto;font-size:11px;">⭐⭐⭐⭐⭐</span></div>
+        <div style="color:var(--text2);font-size:11px;">Ambiance incroyable, super organisation !</div>
+        <div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;"><span class="tag tag-green" style="font-size:10px;">🎉 Top ambiance</span><span class="tag tag-blue" style="font-size:10px;">📍 Beau lieu</span></div>
+      </div>
+    </div>
+  </div>
+  <!-- PHOTOS TAB -->
+  <div id="gtab-photos" style="display:none;flex:1;overflow-y:auto;padding:12px 16px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px;">
+      <div style="aspect-ratio:1;background:linear-gradient(135deg,#1a0530,#4a1580);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:28px;">🎭</div>
+      <div style="aspect-ratio:1;background:linear-gradient(135deg,#200530,#6e1060);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:28px;">🎉</div>
+      <div style="aspect-ratio:1;background:linear-gradient(135deg,#051535,#1a3d8a);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:28px;">🥂</div>
+      <div style="aspect-ratio:1;background:linear-gradient(135deg,#0a1a30,#0a3a5a);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:28px;">🕺</div>
+      <div style="aspect-ratio:1;background:var(--bg3);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px dashed var(--border2);" onclick="showToast('📸','Upload de photos bientôt disponible !')">
+        <div style="text-align:center;"><div style="font-size:22px;">+</div><div style="color:var(--text3);font-size:10px;">Ajouter</div></div>
+      </div>
+    </div>
+  </div>
+  <!-- Chat input -->
+  <div style="display:flex;gap:7px;padding:9px 16px 24px;border-top:1px solid var(--border);flex-shrink:0;" id="group-input-bar">
+    <input id="grp-in" style="flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:22px;color:var(--text);padding:9px 15px;font-family:'Outfit',sans-serif;font-size:13px;" placeholder="Message au groupe..." onkeydown="if(event.key==='Enter')sendGroupMsg()">
+    <button onclick="sendGroupMsg()" style="width:38px;height:38px;border-radius:50%;background:var(--grad2);border:none;color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">➤</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  PARTICIPANTS
+══════════════════════════════════════ -->
+<div class="screen" id="s-participants">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:7px 16px 0;display:flex;align-items:center;gap:9px;flex-shrink:0;">
+    <button onclick="show('s-group-chat')" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;">←</button>
+    <div style="color:var(--text);font-size:17px;font-weight:700;">Participants (8)</div>
+  </div>
+  <div class="content" style="padding-top:8px;">
+    <div class="participant-row">
+      <div style="width:38px;height:38px;border-radius:50%;background:var(--grad2);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">CS</div>
+      <div style="flex:1;"><div style="color:var(--text);font-size:13px;font-weight:500;">Charline Sonnet</div><div style="color:var(--text3);font-size:10px;">Organisatrice · Sion</div></div>
+      <div class="badge badge-gold">👑 Organisatrice</div>
+    </div>
+    <div class="participant-row">
+      <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#448aff,#00e5ff);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">LB</div>
+      <div style="flex:1;"><div style="color:var(--text);font-size:13px;font-weight:500;">Liam Beeri (toi)</div><div style="color:var(--text3);font-size:10px;">Sion · 🎵 Musique</div></div>
+      <div class="badge badge-blue">🔥 Habitué</div>
+    </div>
+    <div class="participant-row" onclick="show('s-public-profile')">
+      <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#7c4dff,#e040fb);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">KL</div>
+      <div style="flex:1;"><div style="color:var(--text);font-size:13px;font-weight:500;">Kevin Lambert</div><div style="color:var(--text3);font-size:10px;">Lausanne · 🎭 Déguisements</div></div>
+      <div style="display:flex;gap:5px;">
+        <button onclick="event.stopPropagation();requestPrivateChat('KL','Kevin')" class="btn-sm btn-sm-out">💬</button>
+        <button onclick="event.stopPropagation();openReportModal('KL')" style="background:rgba(255,64,96,0.1);border:1px solid rgba(255,64,96,0.3);color:var(--red);border-radius:20px;padding:7px 9px;font-size:11px;cursor:pointer;">🚨</button>
+      </div>
+    </div>
+    <div class="participant-row">
+      <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ff4081,#ff9100);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">AL</div>
+      <div style="flex:1;"><div style="color:var(--text);font-size:13px;font-weight:500;">Alice Laurent</div><div style="color:var(--text3);font-size:10px;">Sion · 🍸 Cocktails</div></div>
+      <div style="display:flex;gap:5px;">
+        <button onclick="requestPrivateChat('AL','Alice')" class="btn-sm btn-sm-out">💬</button>
+        <button onclick="openReportModal('AL')" style="background:rgba(255,64,96,0.1);border:1px solid rgba(255,64,96,0.3);color:var(--red);border-radius:20px;padding:7px 9px;font-size:11px;cursor:pointer;">🚨</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  PUBLIC PROFILE
+══════════════════════════════════════ -->
+<div class="screen" id="s-public-profile">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:7px 16px 0;display:flex;align-items:center;gap:9px;flex-shrink:0;">
+    <button onclick="show('s-participants')" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;">←</button>
+    <div style="color:var(--text);font-size:17px;font-weight:700;">Profil public</div>
+  </div>
+  <div class="content">
+    <div style="padding:18px 18px 0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;">
+      <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#7c4dff,#e040fb);color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;border:3px solid var(--border2);">KL</div>
+      <div style="color:var(--text);font-size:20px;font-weight:700;">Kevin Lambert</div>
+      <div style="color:var(--text3);font-size:12px;">@kevin_finder · Lausanne</div>
+      <div style="color:var(--text2);font-size:13px;line-height:1.6;max-width:260px;">Fan de soirées déguisements et de musique électro 🎭🎵</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;">
+        <span class="tag" style="font-size:10px;">🎭 Déguisements</span>
+        <span class="tag" style="font-size:10px;">🎵 Musique</span>
+        <span class="tag" style="font-size:10px;">🕺 Danse</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <div class="badge badge-blue">🔥 Habitué</div>
+        <div style="display:flex;align-items:center;gap:4px;background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.2);border-radius:20px;padding:3px 10px;"><span style="color:gold;font-size:11px;">⭐</span><span style="color:var(--text);font-size:12px;font-weight:600;">4.7</span></div>
+      </div>
+    </div>
+    <div style="display:flex;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:14px 0;">
+      <div style="flex:1;padding:12px;text-align:center;border-right:1px solid var(--border);"><div style="color:var(--text);font-size:17px;font-weight:700;">8</div><div style="color:var(--text3);font-size:10px;text-transform:uppercase;">Soirées</div></div>
+      <div style="flex:1;padding:12px;text-align:center;border-right:1px solid var(--border);"><div style="color:var(--text);font-size:17px;font-weight:700;">24</div><div style="color:var(--text3);font-size:10px;text-transform:uppercase;">Amis</div></div>
+      <div style="flex:1;padding:12px;text-align:center;"><div style="color:var(--text);font-size:17px;font-weight:700;">1</div><div style="color:var(--text3);font-size:10px;text-transform:uppercase;">Organisées</div></div>
+    </div>
+    <div style="padding:0 18px;display:flex;gap:8px;">
+      <button onclick="requestPrivateChat('KL','Kevin');show('s-messages')" class="btn-grad" style="flex:1;padding:12px;font-size:13px;">💬 Message privé</button>
+      <button onclick="addFriend('Kevin')" style="flex:1;padding:12px;background:transparent;border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:'Outfit',sans-serif;font-size:13px;cursor:pointer;">➕ Ami</button>
+    </div>
+    <div style="padding:12px 18px;">
+      <button onclick="openReportModal('KL')" style="width:100%;padding:10px;background:rgba(255,64,96,0.08);border:1px solid rgba(255,64,96,0.2);border-radius:10px;color:var(--red);font-family:'Outfit',sans-serif;font-size:12px;cursor:pointer;">🚨 Signaler / Bloquer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  CREATE
+══════════════════════════════════════ -->
+<div class="screen" id="s-create">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:8px 18px 0;flex-shrink:0;"><div style="color:var(--text);font-size:19px;font-weight:700;">Nouvelle soirée 🚀</div></div>
+  <div class="content" style="padding:10px 18px;">
+    <div style="background:rgba(224,64,251,0.07);border:1px solid rgba(224,64,251,0.18);border-radius:11px;padding:10px 12px;margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+      <span>🎁</span><span style="color:var(--text2);font-size:12px;">2 annonces gratuites pour les nouveaux inscrits !</span>
+    </div>
+    <div class="input-group"><label class="input-label">Titre</label><input class="input-field" id="c-title" placeholder="Soirée déguisements..."></div>
+    <div class="input-group"><label class="input-label">Thème</label><select class="input-field" id="c-theme"><option>Choisir...</option><option>🎭 Déguisements</option><option>🍸 Cocktails</option><option>🕺 Danse/Club</option><option>🎮 Gaming</option><option>🎵 Concert</option><option>🍕 Barbecue</option><option>🏋️ Sport</option><option>✨ Autre</option></select></div>
+    <div style="display:flex;gap:8px;">
+      <div class="input-group" style="flex:1;"><label class="input-label">Date</label><input class="input-field" id="c-date" type="date"></div>
+      <div class="input-group" style="flex:1;"><label class="input-label">Heure</label><input class="input-field" id="c-time" type="time"></div>
+    </div>
+    <div class="input-group"><label class="input-label">Ville</label><input class="input-field" id="c-city" placeholder="Sion..."></div>
+    <div class="input-group"><label class="input-label">Adresse complète</label><input class="input-field" id="c-addr" placeholder="Rue et numéro..."></div>
+    <!-- CRITÈRES D'ACCÈS -->
+    <div style="background:var(--bg3);border-radius:13px;padding:13px;border:1px solid var(--border);margin-bottom:12px;">
+      <div style="color:var(--text);font-size:12px;font-weight:600;margin-bottom:10px;">🎯 Critères d'accès</div>
+      <div class="input-group" style="margin-bottom:9px;">
+        <label class="input-label">Genre autorisé</label>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button class="crit-chip sel" id="g-mixed" onclick="selGender('mixed')">👫 Mixte</button>
+          <button class="crit-chip" id="g-f" onclick="selGender('f')">👩 Filles</button>
+          <button class="crit-chip" id="g-m" onclick="selGender('m')">👨 Garçons</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <div class="input-group" style="flex:1;margin-bottom:0;"><label class="input-label">Âge min</label><input class="input-field" id="c-age-min" type="number" placeholder="18" min="18"></div>
+        <div class="input-group" style="flex:1;margin-bottom:0;"><label class="input-label">Âge max</label><input class="input-field" id="c-age-max" type="number" placeholder="99"></div>
+      </div>
+      <div style="margin-top:9px;" class="input-group"><label class="input-label">Distance max</label><select class="input-field" id="c-dist"><option>Pas de limite</option><option>5 km</option><option>10 km</option><option>25 km</option><option>50 km</option></select></div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <div class="input-group" style="flex:1;"><label class="input-label">Max participants</label><input class="input-field" id="c-max" type="number" placeholder="30"></div>
+      <div class="input-group" style="flex:1;"><label class="input-label">Prix annonce</label><select class="input-field" id="c-price"><option>Gratuit</option><option>5 CHF</option><option>10 CHF</option><option>20 CHF</option></select></div>
+    </div>
+    <div class="input-group"><label class="input-label">Programme & Description</label><textarea class="input-field" id="c-desc" rows="3" placeholder="Ambiance, programme, ce qu'il faut apporter..."></textarea></div>
+    <div class="input-group"><label class="input-label">Dress code</label><input class="input-field" id="c-dress" placeholder="Ex: Déguisements obligatoires..."></div>
+    <div class="input-group"><label class="input-label">Musique</label><select class="input-field" id="c-music"><option>🎵 Variée</option><option>🎶 Électro/House</option><option>🎸 Rock</option><option>🎤 RnB/Hip-hop</option><option>🎺 Années 80-90</option><option>🎻 Lounge</option></select></div>
+    <div class="input-group"><label class="input-label">Accès</label><select class="input-field" id="c-access"><option>🌍 Public</option><option>✅ Sur acceptation (recommandé)</option><option>🔒 Invités seulement</option></select></div>
+    <button class="btn-grad" style="margin:8px 0 30px;" onclick="publishEvent()">Publier ma soirée 🚀</button>
+  </div>
+  <div class="navbar">
+    <button class="nav-btn" onclick="show('s-home')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Découvrir</span></button>
+    <button class="nav-btn" onclick="show('s-groups')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Soirées</span></button>
+    <button class="nav-btn active"><svg viewBox="0 0 24 24" fill="none" stroke="var(--pink)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span style="color:var(--pink);">Créer</span></button>
+    <button class="nav-btn" onclick="show('s-messages')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Messages</span></button>
+    <button class="nav-btn" onclick="show('s-profile')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  MESSAGES PRIVÉS
+══════════════════════════════════════ -->
+<div class="screen" id="s-messages">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:8px 18px 10px;flex-shrink:0;"><div style="color:var(--text);font-size:19px;font-weight:700;">Messages privés</div></div>
+  <div class="content" id="msg-list">
+    <!-- Demande en attente -->
+    <div id="pchat-request" style="background:rgba(68,138,255,0.07);border-bottom:1px solid var(--border);padding:11px 18px;">
+      <div style="color:var(--blue);font-size:11px;font-weight:600;margin-bottom:7px;">📩 Demande de chat en attente</div>
+      <div style="display:flex;align-items:center;gap:9px;">
+        <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#7c4dff,#e040fb);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">KL</div>
+        <div style="flex:1;"><div style="color:var(--text);font-size:12px;font-weight:500;">Kevin Lambert</div><div style="color:var(--text3);font-size:10px;">souhaite te parler en privé</div></div>
+        <div style="display:flex;gap:5px;">
+          <button onclick="acceptPrivateChat(this,'KL','Kevin Lambert')" style="padding:6px 11px;background:rgba(0,230,118,0.15);border:1px solid var(--green);color:var(--green);border-radius:8px;font-family:'Outfit',sans-serif;font-size:11px;cursor:pointer;font-weight:600;">Accepter</button>
+          <button onclick="document.getElementById('pchat-request').remove();showToast('✅','Demande refusée')" style="padding:6px 9px;background:rgba(255,64,96,0.1);border:1px solid var(--red);color:var(--red);border-radius:8px;font-family:'Outfit',sans-serif;font-size:11px;cursor:pointer;">✕</button>
+        </div>
+      </div>
+    </div>
+    <!-- Amis -->
+    <div style="padding:9px 18px;border-bottom:1px solid var(--border);">
+      <div style="color:var(--text);font-size:12px;font-weight:600;margin-bottom:8px;">👥 Mes amis</div>
+      <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;cursor:pointer;" onclick="show('s-private-chat')">
+          <div style="width:46px;height:46px;border-radius:50%;background:var(--grad2);color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--pink);">CS</div>
+          <span style="color:var(--text2);font-size:10px;">Charline</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;cursor:pointer;" onclick="show('s-private-chat')">
+          <div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#448aff,#00e5ff);color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;">YM</div>
+          <span style="color:var(--text2);font-size:10px;">Yanis</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;cursor:pointer;" onclick="showToast('➕','Ajoute des amis depuis les groupes soirée !')">
+          <div style="width:46px;height:46px;border-radius:50%;background:var(--bg3);color:var(--text3);font-size:20px;display:flex;align-items:center;justify-content:center;border:2px dashed var(--border2);">+</div>
+          <span style="color:var(--text3);font-size:10px;">Ajouter</span>
+        </div>
+      </div>
+    </div>
+    <!-- Chats -->
+    <div style="display:flex;gap:9px;padding:11px 18px;border-bottom:1px solid var(--border);cursor:pointer;align-items:center;" onclick="show('s-private-chat')">
+      <div style="width:40px;height:40px;border-radius:50%;background:var(--grad2);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">CS</div>
+      <div style="flex:1;min-width:0;"><div style="color:var(--text);font-size:13px;font-weight:500;">Charline Sonnet</div><div style="color:var(--text3);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Super, tu es inscrit ! 🎭</div></div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;"><span style="color:var(--text3);font-size:10px;">14:32</span><div style="width:15px;height:15px;border-radius:50%;background:var(--pink);display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;font-weight:700;">2</div></div>
+    </div>
+    <div style="display:flex;gap:9px;padding:11px 18px;border-bottom:1px solid var(--border);cursor:pointer;align-items:center;" onclick="show('s-private-chat')">
+      <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#448aff,#00e5ff);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">YM</div>
+      <div style="flex:1;min-width:0;"><div style="color:var(--text);font-size:13px;font-weight:500;">Yanis Moll</div><div style="color:var(--text3);font-size:11px;">Tu viens vendredi ?</div></div>
+      <span style="color:var(--text3);font-size:10px;flex-shrink:0;">Hier</span>
+    </div>
+  </div>
+  <div class="navbar">
+    <button class="nav-btn" onclick="show('s-home')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Découvrir</span></button>
+    <button class="nav-btn" onclick="show('s-groups')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Soirées</span></button>
+    <button class="nav-btn" onclick="show('s-create')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Créer</span></button>
+    <button class="nav-btn active"><svg viewBox="0 0 24 24" fill="none" stroke="var(--pink)" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span style="color:var(--pink);">Messages</span></button>
+    <button class="nav-btn" onclick="show('s-profile')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  PRIVATE CHAT
+══════════════════════════════════════ -->
+<div class="screen" id="s-private-chat">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="display:flex;align-items:center;gap:9px;padding:7px 16px;border-bottom:1px solid var(--border);flex-shrink:0;">
+    <button onclick="show('s-messages')" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;">←</button>
+    <div style="width:32px;height:32px;border-radius:50%;background:var(--grad2);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;" id="pchat-av">CS</div>
+    <div style="flex:1;"><div style="color:var(--text);font-size:13px;font-weight:600;" id="pchat-name">Charline Sonnet</div><div style="color:var(--text3);font-size:10px;">Chat privé · En ligne</div></div>
+    <button onclick="openReportModal('pchat')" style="background:none;border:1px solid rgba(255,64,96,0.3);border-radius:8px;color:var(--red);font-size:11px;cursor:pointer;padding:4px 8px;">🚨</button>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:9px;" id="pchat-msgs">
+    <div class="bubble bubble-in">Salut ! Content de te voir dans la soirée 🎭</div>
+    <div class="bubble bubble-out">Merci ! Trop hâte 😄</div>
+    <div class="bubble bubble-in">Tu as une idée de costume ?</div>
+    <div class="bubble bubble-out">Super-héros ! 💪</div>
+    <div class="bubble bubble-in">Super, tu es inscrit ! 🎭 À samedi !</div>
+  </div>
+  <div style="display:flex;gap:7px;padding:9px 16px 24px;border-top:1px solid var(--border);flex-shrink:0;">
+    <input id="pc-in" style="flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:22px;color:var(--text);padding:9px 15px;font-family:'Outfit',sans-serif;font-size:13px;" placeholder="Écrire..." onkeydown="if(event.key==='Enter')sendPrivateMsg()">
+    <button onclick="sendPrivateMsg()" style="width:38px;height:38px;border-radius:50%;background:var(--grad2);border:none;color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">➤</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  PROFILE
+══════════════════════════════════════ -->
+<div class="screen" id="s-profile">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:8px 18px 0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+    <div style="color:var(--text);font-size:19px;font-weight:700;">Mon profil</div>
+    <button onclick="show('s-edit-profile')" style="background:none;border:none;color:var(--pink);font-size:12px;font-weight:600;cursor:pointer;">Modifier</button>
+  </div>
+  <div class="content">
+    <div style="padding:16px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;">
+      <div id="prof-av" style="width:80px;height:80px;border-radius:50%;background:var(--grad2);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;border:3px solid var(--border2);">LB</div>
+      <div style="color:var(--text);font-size:19px;font-weight:700;" id="prof-name">Liam Beeri</div>
+      <div style="color:var(--text3);font-size:11px;" id="prof-uname">@liam_finder</div>
+      <div style="color:var(--text2);font-size:13px;line-height:1.5;max-width:260px;" id="prof-bio">Adore les nouvelles rencontres 🎉</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;">
+        <div class="badge badge-gold">👑 Top Organisateur</div>
+        <div class="badge badge-pink">🔥 Habitué</div>
+        <div class="badge badge-blue">🌟 Niveau 5</div>
+      </div>
+      <div style="width:100%;background:var(--bg3);border-radius:11px;padding:11px 13px;border:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;"><span style="color:var(--text2);font-size:11px;">Points Finder</span><span style="color:var(--gold);font-size:11px;font-weight:700;" id="prof-points">⚡ 1 240 pts</span></div>
+        <div class="points-bar"><div class="points-fill" id="prof-points-bar" style="width:62%;"></div></div>
+        <div style="color:var(--text3);font-size:10px;margin-top:3px;">760 pts pour le niveau 6</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;" id="prof-interests">
+        <span class="tag" style="font-size:10px;">🎵 Musique</span>
+        <span class="tag" style="font-size:10px;">🍸 Cocktails</span>
+        <span class="tag" style="font-size:10px;">🕺 Danse</span>
+      </div>
+    </div>
+    <div style="display:flex;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:0 0 6px;">
+      <div style="flex:1;padding:12px 6px;text-align:center;border-right:1px solid var(--border);"><div style="color:var(--text);font-size:17px;font-weight:700;" id="prof-stat-parties">12</div><div style="color:var(--text3);font-size:9px;text-transform:uppercase;margin-top:2px;">Soirées</div></div>
+      <div style="flex:1;padding:12px 6px;text-align:center;border-right:1px solid var(--border);"><div style="color:var(--text);font-size:17px;font-weight:700;">38</div><div style="color:var(--text3);font-size:9px;text-transform:uppercase;margin-top:2px;">Amis</div></div>
+      <div style="flex:1;padding:12px 6px;text-align:center;border-right:1px solid var(--border);"><div style="color:var(--text);font-size:17px;font-weight:700;">3</div><div style="color:var(--text3);font-size:9px;text-transform:uppercase;margin-top:2px;">Organisées</div></div>
+      <div style="flex:1;padding:12px 6px;text-align:center;"><div style="color:var(--gold);font-size:17px;font-weight:700;">⭐4.9</div><div style="color:var(--text3);font-size:9px;text-transform:uppercase;margin-top:2px;">Note</div></div>
+    </div>
+    <!-- Parrainage -->
+    <div style="margin:0 18px 8px;background:linear-gradient(135deg,rgba(224,64,251,0.1),rgba(68,138,255,0.1));border:1px solid rgba(224,64,251,0.2);border-radius:12px;padding:12px;">
+      <div style="color:var(--text);font-size:12px;font-weight:600;margin-bottom:4px;">🎁 Parrainage — Gagne des points !</div>
+      <div style="color:var(--text2);font-size:11px;margin-bottom:8px;">Invite un ami → toi +100 pts, lui +50 pts à l'inscription</div>
+      <button onclick="shareReferral()" style="width:100%;padding:9px;background:var(--grad2);border:none;border-radius:10px;color:#fff;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;cursor:pointer;">📲 Partager mon lien de parrainage</button>
+    </div>
+    <div class="menu-row" onclick="show('s-edit-profile')"><div class="menu-icon">✏️</div>Modifier mon profil<div style="margin-left:auto;color:var(--text3);">›</div></div>
+    <div class="menu-row" onclick="show('s-groups')"><div class="menu-icon">🎉</div>Mes soirées & groupes<div style="margin-left:auto;color:var(--text3);">›</div></div>
+    <div class="menu-row" onclick="show('s-notifs')"><div class="menu-icon">🔔</div>Notifications<div style="margin-left:auto;color:var(--text3);">›</div></div>
+    <div class="menu-row" onclick="show('s-messages')"><div class="menu-icon">💬</div>Messages privés<div style="margin-left:auto;color:var(--text3);">›</div></div>
+    <div class="menu-row" onclick="showToast('🔒','Confidentialité')"><div class="menu-icon">🔒</div>Confidentialité & Sécurité<div style="margin-left:auto;color:var(--text3);">›</div></div>
+    <div class="menu-row" onclick="show('s-cgu')"><div class="menu-icon">📋</div>CGU & Conditions<div style="margin-left:auto;color:var(--text3);">›</div></div>
+    <div class="menu-row" onclick="show('s-privacy')"><div class="menu-icon">🔐</div>Politique de confidentialité<div style="margin-left:auto;color:var(--text3);">›</div></div>
+    <div class="menu-row" onclick="showToast('⚙️','Paramètres')"><div class="menu-icon">⚙️</div>Paramètres<div style="margin-left:auto;color:var(--text3);">›</div></div>
+    <div class="menu-row" id="admin-link" style="display:none;" onclick="show('s-admin')"><div class="menu-icon" style="background:rgba(255,215,0,0.15);">👑</div><span style="color:var(--gold);">Tableau de bord Admin</span><div style="margin-left:auto;color:var(--text3);">›</div></div>
+    <div class="menu-row" style="margin-bottom:18px;" onclick="doLogout()"><div class="menu-icon" style="background:rgba(224,64,251,0.1);">🚪</div><span style="color:var(--pink);">Se déconnecter</span></div>
+  </div>
+  <div class="navbar">
+    <button class="nav-btn" onclick="show('s-home')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Découvrir</span></button>
+    <button class="nav-btn" onclick="show('s-groups')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Soirées</span></button>
+    <button class="nav-btn" onclick="show('s-create')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Créer</span></button>
+    <button class="nav-btn" onclick="show('s-messages')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Messages</span></button>
+    <button class="nav-btn active"><svg viewBox="0 0 24 24" fill="none" stroke="var(--pink)" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span style="color:var(--pink);">Profil</span></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  EDIT PROFILE
+══════════════════════════════════════ -->
+<div class="screen" id="s-edit-profile">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:6px 16px 0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+    <button onclick="show('s-profile')" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;">←</button>
+    <div style="color:var(--text);font-size:15px;font-weight:600;">Modifier le profil</div>
+    <button onclick="saveProfile()" style="background:none;border:none;color:var(--pink);font-size:13px;font-weight:600;cursor:pointer;">Sauver</button>
+  </div>
+  <div class="content" style="padding:14px 20px;">
+    <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:18px;">
+      <div style="position:relative;display:inline-block;cursor:pointer;" onclick="cycleEmoji()">
+        <div id="edit-av" style="width:74px;height:74px;border-radius:50%;background:var(--grad2);color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;border:3px solid var(--border2);">LB</div>
+        <div style="position:absolute;bottom:0;right:0;width:23px;height:23px;border-radius:50%;background:var(--pink);border:2px solid var(--bg);display:flex;align-items:center;justify-content:center;font-size:10px;">✏️</div>
+      </div>
+    </div>
+    <div class="input-group"><label class="input-label">Prénom</label><input class="input-field" id="e-prenom" value="Liam"></div>
+    <div class="input-group"><label class="input-label">Nom</label><input class="input-field" id="e-nom" value="Beeri"></div>
+    <div class="input-group"><label class="input-label">Nom d'utilisateur</label><input class="input-field" id="e-uname" value="@liam_finder"></div>
+    <div class="input-group"><label class="input-label">Description</label><textarea class="input-field" id="e-bio" rows="3">Adore les nouvelles rencontres 🎉</textarea></div>
+    <div class="input-group"><label class="input-label">Ville</label><input class="input-field" id="e-city" value="Sion, Valais"></div>
+    <div class="input-group"><label class="input-label">Email</label><input class="input-field" id="e-email" type="email" value="liam@email.com"></div>
+    <div class="input-group"><label class="input-label">Nouveau mot de passe</label><input class="input-field" id="e-pw" type="password" placeholder="Laisser vide pour ne pas changer"></div>
+    <div style="margin-bottom:13px;">
+      <label class="input-label">Intérêts</label>
+      <div class="interests-grid" id="edit-interests">
+        <button class="interest-chip selected" onclick="toggleInterest(this)">🎵 Musique</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🎭 Déguisements</button>
+        <button class="interest-chip selected" onclick="toggleInterest(this)">🍸 Cocktails</button>
+        <button class="interest-chip selected" onclick="toggleInterest(this)">🕺 Danse</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🎮 Gaming</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🏋️ Sport</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🎨 Art</button>
+        <button class="interest-chip" onclick="toggleInterest(this)">🍕 Foodie</button>
+      </div>
+    </div>
+    <div style="margin-bottom:13px;">
+      <label class="input-label">Notifications</label>
+      <div style="background:var(--bg3);border-radius:12px;overflow:hidden;border:1px solid var(--border);">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-bottom:1px solid var(--border);"><span style="color:var(--text);font-size:13px;">Nouvelles soirées</span><div class="toggle active" onclick="this.classList.toggle('active')"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-bottom:1px solid var(--border);"><span style="color:var(--text);font-size:13px;">Messages privés</span><div class="toggle active" onclick="this.classList.toggle('active')"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-bottom:1px solid var(--border);"><span style="color:var(--text);font-size:13px;">Demandes de chat</span><div class="toggle active" onclick="this.classList.toggle('active')"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;"><span style="color:var(--text);font-size:13px;">Rappels soirée</span><div class="toggle" onclick="this.classList.toggle('active')"></div></div>
+      </div>
+    </div>
+    <button class="btn-grad" onclick="saveProfile()" style="margin:0 0 28px;">Sauvegarder ✅</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  NOTIFICATIONS
+══════════════════════════════════════ -->
+<div class="screen" id="s-notifs">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:7px 18px 10px;flex-shrink:0;display:flex;align-items:center;gap:9px;">
+    <button onclick="show('s-home')" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;">←</button>
+    <div style="color:var(--text);font-size:19px;font-weight:700;">Notifications</div>
+  </div>
+  <div class="content">
+    <div style="display:flex;gap:9px;padding:11px 18px;border-bottom:1px solid var(--border);align-items:flex-start;"><div style="width:7px;height:7px;border-radius:50%;background:var(--pink);flex-shrink:0;margin-top:4px;"></div><div><div style="color:var(--text2);font-size:12px;line-height:1.5;"><b style="color:var(--text);">Charline</b> a accepté ta demande 🎭</div><div style="color:var(--text3);font-size:10px;margin-top:2px;">Il y a 2 heures</div></div></div>
+    <div style="display:flex;gap:9px;padding:11px 18px;border-bottom:1px solid var(--border);align-items:flex-start;"><div style="width:7px;height:7px;border-radius:50%;background:var(--pink);flex-shrink:0;margin-top:4px;"></div><div><div style="color:var(--text2);font-size:12px;line-height:1.5;">⚡ Tu as gagné <b style="color:var(--gold);">+50 points</b> !</div><div style="color:var(--text3);font-size:10px;margin-top:2px;">Il y a 2 heures</div></div></div>
+    <div style="display:flex;gap:9px;padding:11px 18px;border-bottom:1px solid var(--border);align-items:flex-start;"><div style="width:7px;height:7px;border-radius:50%;background:var(--pink);flex-shrink:0;margin-top:4px;"></div><div><div style="color:var(--text2);font-size:12px;line-height:1.5;">💬 <b style="color:var(--text);">Kevin</b> souhaite te parler en privé</div><div style="color:var(--text3);font-size:10px;margin-top:2px;">Il y a 4 heures</div></div></div>
+    <div style="display:flex;gap:9px;padding:11px 18px;border-bottom:1px solid var(--border);align-items:flex-start;"><div style="width:7px;height:7px;border-radius:50%;background:var(--border2);flex-shrink:0;margin-top:4px;"></div><div><div style="color:var(--text2);font-size:12px;">🆕 Nouvelle soirée : <b style="color:var(--text);">Nuit Électro Sion</b></div><div style="color:var(--text3);font-size:10px;margin-top:2px;">Il y a 5 heures</div></div></div>
+    <div style="display:flex;gap:9px;padding:11px 18px;border-bottom:1px solid var(--border);align-items:flex-start;"><div style="width:7px;height:7px;border-radius:50%;background:var(--border2);flex-shrink:0;margin-top:4px;"></div><div><div style="color:var(--text2);font-size:12px;">⭐ Note la <b style="color:var(--text);">Gaming Night</b> — gagne 30 pts !</div><div style="color:var(--text3);font-size:10px;margin-top:2px;">Il y a 2 jours</div></div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  ADMIN DASHBOARD
+══════════════════════════════════════ -->
+<div class="screen" id="s-admin">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:7px 18px 0;display:flex;align-items:center;gap:9px;flex-shrink:0;">
+    <button onclick="show('s-profile')" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;">←</button>
+    <div style="color:var(--gold);font-size:17px;font-weight:700;">👑 Admin Dashboard</div>
+  </div>
+  <div class="content" style="padding:12px 16px;">
+    <!-- Stats -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+      <div class="admin-stat"><div class="admin-stat-n" id="stat-users">0</div><div class="admin-stat-l">Utilisateurs</div></div>
+      <div class="admin-stat"><div class="admin-stat-n" id="stat-events">0</div><div class="admin-stat-l">Soirées actives</div></div>
+      <div class="admin-stat"><div class="admin-stat-n" id="stat-reports">2</div><div class="admin-stat-l">Signalements</div></div>
+      <div class="admin-stat"><div class="admin-stat-n">0 CHF</div><div class="admin-stat-l">Revenus (pubs)</div></div>
+    </div>
+    <!-- Signalements -->
+    <div style="color:var(--text);font-size:13px;font-weight:600;margin-bottom:8px;">🚨 Signalements en attente</div>
+    <div style="background:var(--bg3);border-radius:11px;border:1px solid var(--border);margin-bottom:10px;">
+      <div class="admin-row">
+        <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#448aff,#00e5ff);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">YM</div>
+        <div style="flex:1;"><div style="color:var(--text);font-size:12px;font-weight:500;">Yanis Moll</div><div style="color:var(--text3);font-size:10px;">Comportement inapproprié · Soirée Déguisements</div></div>
+        <div style="display:flex;gap:5px;">
+          <button onclick="showToast('✅','Utilisateur averti')" style="padding:5px 9px;background:rgba(0,230,118,0.15);border:1px solid var(--green);color:var(--green);border-radius:7px;font-family:'Outfit',sans-serif;font-size:10px;cursor:pointer;">Avertir</button>
+          <button onclick="showToast('🚫','Utilisateur banni')" style="padding:5px 9px;background:rgba(255,64,96,0.1);border:1px solid var(--red);color:var(--red);border-radius:7px;font-family:'Outfit',sans-serif;font-size:10px;cursor:pointer;">Bannir</button>
+        </div>
+      </div>
+      <div class="admin-row" style="border-bottom:none;">
+        <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#ff4081,#ff9100);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">MR</div>
+        <div style="flex:1;"><div style="color:var(--text);font-size:12px;font-weight:500;">Marc Roux</div><div style="color:var(--text3);font-size:10px;">Fausse identité · Gaming Night</div></div>
+        <div style="display:flex;gap:5px;">
+          <button onclick="showToast('✅','Utilisateur averti')" style="padding:5px 9px;background:rgba(0,230,118,0.15);border:1px solid var(--green);color:var(--green);border-radius:7px;font-family:'Outfit',sans-serif;font-size:10px;cursor:pointer;">Avertir</button>
+          <button onclick="showToast('🚫','Utilisateur banni')" style="padding:5px 9px;background:rgba(255,64,96,0.1);border:1px solid var(--red);color:var(--red);border-radius:7px;font-family:'Outfit',sans-serif;font-size:10px;cursor:pointer;">Bannir</button>
+        </div>
+      </div>
+    </div>
+    <!-- Utilisateurs récents -->
+    <div style="color:var(--text);font-size:13px;font-weight:600;margin-bottom:8px;">👥 Utilisateurs récents</div>
+    <div style="background:var(--bg3);border-radius:11px;border:1px solid var(--border);margin-bottom:10px;" id="admin-users-list">
+      <div class="admin-row"><div style="width:28px;height:28px;border-radius:50%;background:var(--grad2);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">LB</div><div style="flex:1;"><div style="color:var(--text);font-size:11px;">Liam Beeri</div><div style="color:var(--text3);font-size:9px;">liam@email.com · Sion</div></div><div class="badge badge-green">✅ Vérifié</div></div>
+      <div class="admin-row" style="border-bottom:none;"><div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#448aff,#00e5ff);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">YM</div><div style="flex:1;"><div style="color:var(--text);font-size:11px;">Yanis Moll</div><div style="color:var(--text3);font-size:9px;">yanis@email.com · Martigny</div></div><div class="badge badge-green">✅ Vérifié</div></div>
+    </div>
+    <!-- Soirées -->
+    <div style="color:var(--text);font-size:13px;font-weight:600;margin-bottom:8px;">🎉 Soirées publiées</div>
+    <div style="background:var(--bg3);border-radius:11px;border:1px solid var(--border);margin-bottom:10px;" id="admin-events-list">
+      <div class="admin-row"><div style="font-size:18px;">🎭</div><div style="flex:1;"><div style="color:var(--text);font-size:11px;">Soirée Déguisements</div><div style="color:var(--text3);font-size:9px;">Monthey · 17 participants</div></div><button onclick="showToast('🗑️','Soirée supprimée')" style="background:rgba(255,64,96,0.1);border:1px solid var(--red);color:var(--red);border-radius:7px;padding:4px 8px;font-size:9px;cursor:pointer;font-family:'Outfit',sans-serif;">Suppr.</button></div>
+      <div class="admin-row" style="border-bottom:none;"><div style="font-size:18px;">🎵</div><div style="flex:1;"><div style="color:var(--text);font-size:11px;">After Work Martigny</div><div style="color:var(--text3);font-size:9px;">Martigny · 8 participants</div></div><button onclick="showToast('🗑️','Soirée supprimée')" style="background:rgba(255,64,96,0.1);border:1px solid var(--red);color:var(--red);border-radius:7px;padding:4px 8px;font-size:9px;cursor:pointer;font-family:'Outfit',sans-serif;">Suppr.</button></div>
+    </div>
+    <!-- AdSense -->
+    <div style="background:linear-gradient(135deg,rgba(255,215,0,0.1),rgba(68,138,255,0.1));border:1px solid rgba(255,215,0,0.2);border-radius:11px;padding:12px;margin-bottom:14px;">
+      <div style="color:var(--gold);font-size:12px;font-weight:600;margin-bottom:4px;">💰 Google AdSense</div>
+      <div style="color:var(--text2);font-size:11px;line-height:1.6;">Pour activer les publicités :<br>1. Va sur adsense.google.com<br>2. Soumets ton site Netlify<br>3. Attends l'approbation (1-2 semaines)<br>4. Remplace ca-pub-XXXX dans le code</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  CGU
+══════════════════════════════════════ -->
+<div class="screen" id="s-cgu">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:7px 18px 0;display:flex;align-items:center;gap:9px;flex-shrink:0;">
+    <button onclick="history.back()||show('s-profile')" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;">←</button>
+    <div style="color:var(--text);font-size:16px;font-weight:700;">Conditions d'utilisation</div>
+  </div>
+  <div class="content" style="padding:14px 18px;">
+    <div style="color:var(--text);font-size:18px;font-weight:700;margin-bottom:4px;" class="gt">finder</div>
+    <div style="color:var(--text3);font-size:11px;margin-bottom:16px;">Dernière mise à jour : Mars 2025</div>
+    <div style="color:var(--text2);font-size:13px;line-height:1.8;">
+      <b style="color:var(--text);">1. Acceptation des conditions</b><br>En utilisant Finder, tu acceptes ces CGU. Si tu n'es pas d'accord, n'utilise pas l'application.<br><br>
+      <b style="color:var(--text);">2. Conditions d'utilisation</b><br>Finder est réservé aux personnes de 18 ans et plus. Une vérification d'identité est obligatoire à l'inscription.<br><br>
+      <b style="color:var(--text);">3. Comportement des utilisateurs</b><br>Tu t'engages à respecter les autres utilisateurs. Tout comportement inapproprié, harcèlement ou usurpation d'identité entraîne un bannissement définitif.<br><br>
+      <b style="color:var(--text);">4. Contenu</b><br>Tu es responsable du contenu que tu publies. Finder se réserve le droit de supprimer tout contenu inapproprié sans préavis.<br><br>
+      <b style="color:var(--text);">5. Responsabilité</b><br>Finder est une plateforme de mise en relation. Nous ne sommes pas responsables des événements organisés par les utilisateurs.<br><br>
+      <b style="color:var(--text);">6. Publicités</b><br>L'application affiche des publicités via Google AdSense pour financer le service gratuit.<br><br>
+      <b style="color:var(--text);">7. Contact</b><br>Pour toute question : Finder.party@proton.me
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  PRIVACY POLICY
+══════════════════════════════════════ -->
+<div class="screen" id="s-privacy">
+  <div class="status"><span>9:41</span><span>🔋</span></div>
+  <div style="padding:7px 18px 0;display:flex;align-items:center;gap:9px;flex-shrink:0;">
+    <button onclick="show('s-profile')" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;">←</button>
+    <div style="color:var(--text);font-size:16px;font-weight:700;">Politique de confidentialité</div>
+  </div>
+  <div class="content" style="padding:14px 18px;">
+    <div style="color:var(--text2);font-size:13px;line-height:1.8;">
+      <b style="color:var(--text);">Données collectées</b><br>Nom, email, date de naissance, ville, photo de profil, intérêts.<br><br>
+      <b style="color:var(--text);">Vérification d'identité</b><br>Les documents d'identité sont utilisés uniquement pour vérifier l'âge (18+) et le genre. Ils sont supprimés sous 24h après vérification. Chiffrement AES-256.<br><br>
+      <b style="color:var(--text);">Utilisation des données</b><br>Tes données sont utilisées pour personnaliser ton expérience et te suggérer des soirées. Elles ne sont jamais vendues à des tiers.<br><br>
+      <b style="color:var(--text);">Publicités</b><br>Google AdSense utilise des cookies pour afficher des publicités personnalisées. Tu peux désactiver la personnalisation dans tes paramètres.<br><br>
+      <b style="color:var(--text);">Tes droits (RGPD)</b><br>Tu as le droit d'accéder, modifier ou supprimer tes données à tout moment depuis les paramètres de l'application.<br><br>
+      <b style="color:var(--text);">Contact</b><br>Finder.party@proton.me<br>Suisse Romande, Suisse<br><br>
+      <b style="color:var(--text);">Conformité</b><br>Cette politique est conforme au RGPD européen et à la LPD suisse.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  MODALS
+══════════════════════════════════════ -->
+<!-- REPORT MODAL -->
+<div id="report-modal" style="display:none;position:absolute;inset:0;z-index:400;">
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,0.65);" onclick="closeModal('report-modal')"></div>
+  <div style="position:absolute;bottom:0;left:0;right:0;background:var(--bg2);border-radius:26px 26px 0 0;padding:20px 20px 38px;border-top:1px solid var(--border2);max-height:80%;overflow-y:auto;">
+    <div style="color:var(--text);font-size:16px;font-weight:700;margin-bottom:5px;">🚨 Signaler</div>
+    <div style="color:var(--text2);font-size:11px;margin-bottom:14px;">Ton signalement est anonyme · Traité sous 24h par notre équipe</div>
+    <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:12px;">
+      <button class="report-btn" onclick="selReport(this)" style="padding:10px 13px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Outfit',sans-serif;font-size:12px;cursor:pointer;text-align:left;">😠 Comportement inapproprié</button>
+      <button class="report-btn" onclick="selReport(this)" style="padding:10px 13px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Outfit',sans-serif;font-size:12px;cursor:pointer;text-align:left;">🎭 Fausse identité</button>
+      <button class="report-btn" onclick="selReport(this)" style="padding:10px 13px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Outfit',sans-serif;font-size:12px;cursor:pointer;text-align:left;">⚠️ Contenu choquant</button>
+      <button class="report-btn" onclick="selReport(this)" style="padding:10px 13px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Outfit',sans-serif;font-size:12px;cursor:pointer;text-align:left;">🚫 Harcèlement</button>
+      <button class="report-btn" onclick="selReport(this)" style="padding:10px 13px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Outfit',sans-serif;font-size:12px;cursor:pointer;text-align:left;">🔞 Contenu inapproprié pour mineurs</button>
+      <button class="report-btn" onclick="selReport(this)" style="padding:10px 13px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Outfit',sans-serif;font-size:12px;cursor:pointer;text-align:left;">❓ Autre raison</button>
+    </div>
+    <textarea class="input-field" id="report-details" rows="2" placeholder="Détails supplémentaires (optionnel)..." style="margin-bottom:10px;"></textarea>
+    <button class="btn-grad" onclick="submitReport()">Envoyer le signalement</button>
+    <button onclick="closeModal('report-modal')" style="width:100%;padding:12px;background:transparent;border:none;color:var(--text3);font-family:'Outfit',sans-serif;font-size:13px;cursor:pointer;margin-top:6px;">Annuler</button>
+  </div>
+</div>
+
+<!-- QR CODE MODAL -->
+<div id="qr-modal" style="display:none;position:absolute;inset:0;z-index:400;">
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,0.65);" onclick="closeModal('qr-modal')"></div>
+  <div style="position:absolute;bottom:0;left:0;right:0;background:var(--bg2);border-radius:26px 26px 0 0;padding:22px 22px 40px;border-top:1px solid var(--border2);text-align:center;">
+    <div style="color:var(--text);font-size:16px;font-weight:700;margin-bottom:4px;">🎟️ Ton QR Code d'entrée</div>
+    <div style="color:var(--text2);font-size:11px;margin-bottom:16px;">Présente ce QR code à l'entrée de la soirée</div>
+    <div id="qr-code-container" style="display:flex;justify-content:center;margin-bottom:14px;"></div>
+    <div style="background:var(--bg3);border-radius:10px;padding:10px;margin-bottom:14px;">
+      <div style="color:var(--text);font-size:13px;font-weight:600;">Soirée Déguisements</div>
+      <div style="color:var(--text2);font-size:11px;">📍 Monthey · Sam 22 mars · 21h</div>
+      <div style="color:var(--green);font-size:11px;margin-top:4px;">✅ Accès confirmé · Liam Beeri</div>
+    </div>
+    <button onclick="closeModal('qr-modal')" class="btn-grad">Fermer</button>
+  </div>
+</div>
+
+<!-- PRIVATE CHAT REQUEST MODAL -->
+<div id="pchat-modal" style="display:none;position:absolute;inset:0;z-index:400;">
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,0.65);" onclick="closeModal('pchat-modal')"></div>
+  <div style="position:absolute;bottom:0;left:0;right:0;background:var(--bg2);border-radius:26px 26px 0 0;padding:22px 22px 40px;border-top:1px solid var(--border2);text-align:center;">
+    <div style="font-size:36px;margin-bottom:10px;">💬</div>
+    <div style="color:var(--text);font-size:16px;font-weight:700;margin-bottom:6px;" id="pchat-modal-title">Demande envoyée !</div>
+    <div style="color:var(--text2);font-size:13px;margin-bottom:18px;" id="pchat-modal-desc">La personne doit accepter ta demande avant que vous puissiez vous écrire en privé.</div>
+    <button class="btn-grad" onclick="closeModal('pchat-modal')">OK, compris !</button>
+  </div>
+</div>
+
+</div><!-- phone -->
+</div><!-- app-wrapper -->
+
+<script>
+// ═══════════════════════════════════════════════
+// FIREBASE CONFIG
+// ═══════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyDcWj2JaEpRknYToB55KEJpSn-sEABaoIQ",
+  authDomain: "finderparty-12363.firebaseapp.com",
+  projectId: "finderparty-12363",
+  storageBucket: "finderparty-12363.firebasestorage.app",
+  messagingSenderId: "204982175116",
+  appId: "1:204982175116:web:41cacaddc08c4f705782a9",
+  measurementId: "G-025WJS0VJ6"
+};
+
+// Init Firebase
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// ADMIN EMAIL
+const ADMIN_EMAIL = 'Finder.party@proton.me';
+
+// ═══════════════════════════════════════════════
+// DEMO DATA
+// ═══════════════════════════════════════════════
+const EVENTS = [
+  {emoji:'🎭',banner:'b1',title:'Soirée Déguisements',loc:'Monthey',date:'Sam 22 mars · 21h00',spots:'17/30',compat:92,desc:'Soirée dans une salle privée ! Apportez vos costumes. Le meilleur gagne un prix 🏆',prog:'21h Arrivée\n22h Concours\n00h DJ set\n3h Fin',music:'🎶 Électro/Pop',dress:'Déguisements obligatoires',access:'✅ Sur acceptation',price:'5 CHF',org:'Charline S.',rating:'⭐ 4.9',atts:['CS','MR','YM','LG'],hours:'12h',gender:'👫 Mixte',ageMin:18,ageMax:35,eventDate:new Date('2025-03-22T21:00:00')},
+  {emoji:'🎵',banner:'b2',title:'After Work Martigny',loc:'Martigny',date:'Ven 21 mars · 18h30',spots:'8/20',compat:78,desc:'Détendez-vous après le boulot autour d\'un verre !',prog:'18h30 Arrivée\n19h Apéro',music:'🎻 Lounge',dress:'Décontracté',access:'🌍 Public',price:'Gratuit',org:'Yanis M.',rating:'⭐ 4.7',atts:['YM','AB','PK'],hours:'2j',gender:'👫 Mixte',ageMin:21,ageMax:45,eventDate:new Date('2025-03-21T18:30:00')},
+  {emoji:'🍸',banner:'b3',title:'Soirée Cocktails Sion',loc:'Sion',date:'Dim 23 mars · 20h00',spots:'24/40',compat:85,desc:'Chaque invité apporte un ingrédient pour créer des cocktails !',prog:'20h Arrivée\n20h30 Cocktails\n22h Blind test',music:'🎤 RnB',dress:'Coloré',access:'✅ Sur acceptation',price:'5 CHF',org:'Kevin L.',rating:'⭐ 4.8',atts:['KL','MR','CS'],hours:'1j 3h',gender:'👫 Mixte',ageMin:18,ageMax:30,eventDate:new Date('2025-03-23T20:00:00')},
+  {emoji:'🕺',banner:'b4',title:'Nuit Électro — Sion Club',loc:'Sion',date:'Sam 22 mars · 23h00',spots:'35/50',compat:70,desc:'Nuit électro avec DJ set ! 1 conso offerte.',prog:'23h Ouverture\n00h DJ Maxx\n02h DJ Sarah',music:'🎶 Électro/House',dress:'Tenue de soirée',access:'🌍 Public',price:'10 CHF',org:'Vox Club',rating:'⭐ 4.6',atts:['DJ','MK','LS'],hours:'12h',gender:'👫 Mixte',ageMin:18,ageMax:99,eventDate:new Date('2025-03-22T23:00:00')},
+  {emoji:'👩',banner:'b3',title:'Soirée Filles — Sion',loc:'Sion',date:'Ven 21 mars · 20h00',spots:'10/20',compat:0,desc:'Soirée entre filles, ambiance girly ! Cocktails et bonne humeur.',prog:'20h Arrivée\n21h Jeux\n23h Danse',music:'🎵 Pop/RnB',dress:'Girly & coloré',access:'✅ Sur acceptation',price:'Gratuit',org:'Sophie M.',rating:'⭐ 4.9',atts:['SM','AL','PB'],hours:'1j 2h',gender:'👩 Filles uniquement',ageMin:18,ageMax:30,eventDate:new Date('2025-03-21T20:00:00')},
+  {emoji:'🎮',banner:'b5',title:'Gaming Night Lausanne',loc:'Lausanne',date:'Ven 21 mars · 19h00',spots:'6/12',compat:65,desc:'Tournois de jeux vidéo, snacks et bonne humeur !',prog:'19h Arrivée\n19h30 FIFA\n21h Mario Kart',music:'🎵 Gaming vibes',dress:'Casual',access:'🌍 Public',price:'Gratuit',org:'Marc R.',rating:'⭐ 4.5',atts:['GM','XP','TL'],hours:'1j 1h',gender:'👫 Mixte',ageMin:16,ageMax:35,eventDate:new Date('2025-03-21T19:00:00')},
+  {emoji:'🎨',banner:'b7',title:'Soirée Art & Vins',loc:'Sion',date:'Mar 25 mars · 19h30',spots:'10/20',compat:55,desc:'Peinture + vins : chaque participant peint son tableau !',prog:'19h30 Accueil\n20h Peinture\n22h Expo',music:'🎻 Lounge',dress:'Vieilles fringues !',access:'🌍 Public',price:'15 CHF',org:'Alice L.',rating:'⭐ 4.9',atts:['AL','BM','CN'],hours:'3j 2h',gender:'👫 Mixte',ageMin:25,ageMax:60,eventDate:new Date('2025-03-25T19:30:00')}
+];
+
+const GRADS=['linear-gradient(135deg,#e040fb,#448aff)','linear-gradient(135deg,#448aff,#00e5ff)','linear-gradient(135deg,#ff4081,#ff9100)','linear-gradient(135deg,#7c4dff,#e040fb)','linear-gradient(135deg,#00e676,#00b0ff)'];
+const emojis=['😊','🎉','🕺','🍸','🎭','😎','🔥','✨','🎵','🌟'];
+let cardIdx=0,isDrag=false,stX=0,curX=0,activeCard=null,showInfo=false,emojiIdx=0,deferredPrompt=null,filteredEvents=[...EVENTS];
+
+// ═══════════════════════════════════════════════
+// FIREBASE AUTH
+// ═══════════════════════════════════════════════
+auth.onAuthStateChanged(user => {
+  if(user) {
+    // Utilisateur connecté
+    document.getElementById('s-loading').classList.remove('active');
+    show('s-home');
+    // Afficher lien admin si email admin
+    if(user.email === ADMIN_EMAIL) {
+      document.getElementById('admin-link').style.display = 'flex';
+    }
+    // Charger stats admin
+    loadAdminStats();
+  } else {
+    // Non connecté
+    setTimeout(() => {
+      document.getElementById('s-loading').classList.remove('active');
+      show('s-splash');
+    }, 1800);
+  }
+});
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pw = document.getElementById('login-pw').value;
+  const errEl = document.getElementById('login-error');
+  const btn = document.getElementById('login-btn');
+  if(!email || !pw) { showToast('⚠️','Remplis tous les champs !'); return; }
+  btn.textContent = 'Connexion...';
+  btn.disabled = true;
+  errEl.style.display = 'none';
+  try {
+    await auth.signInWithEmailAndPassword(email, pw);
+    showToast('✅','Connexion réussie 🎉');
+  } catch(e) {
+    errEl.textContent = getFirebaseError(e.code);
+    errEl.style.display = 'block';
+    btn.textContent = 'Se connecter';
+    btn.disabled = false;
+  }
+}
+
+async function finishRegister() {
+  const prenom = document.getElementById('r-prenom').value.trim();
+  const nom = document.getElementById('r-nom').value.trim();
+  const email = document.getElementById('r-email').value.trim();
+  const pw = document.getElementById('r-pw').value;
+  const uname = document.getElementById('r-uname').value.trim() || '@finder_user';
+  const bio = document.getElementById('r-bio').value.trim() || 'Nouveau sur Finder 🎉';
+  const city = document.getElementById('r-city').value.trim() || 'Suisse';
+  if(!prenom || !email || !pw) { showToast('⚠️','Remplis tous les champs !'); return; }
+  const btn = document.getElementById('reg-finish-btn');
+  btn.textContent = 'Création...';
+  btn.disabled = true;
+  try {
+    const cred = await auth.createUserWithEmailAndPassword(email, pw);
+    // Envoyer email de confirmation
+    await cred.user.sendEmailVerification();
+    // Sauvegarder profil dans Firestore
+    const interests = [...document.querySelectorAll('#reg-interests .selected')].map(c => c.textContent.trim());
+    await db.collection('users').doc(cred.user.uid).set({
+      prenom, nom, email, username: uname, bio, city,
+      interests, avatar: emojis[emojiIdx],
+      points: 50, level: 1,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      verified: false
+    });
+    // Mettre à jour l'UI
+    updateProfileUI(prenom, nom, uname, bio);
+    showToast('🎉','Compte créé ! Vérifie ton email 📧');
+  } catch(e) {
+    showToast('❌', getFirebaseError(e.code));
+    btn.textContent = 'C\'est parti 🎉';
+    btn.disabled = false;
+  }
+}
+
+async function doLogout() {
+  await auth.signOut();
+  cardIdx = 0;
+  show('s-splash');
+  showToast('👋','À bientôt !');
+}
+
+async function resetPassword() {
+  const email = document.getElementById('login-email').value.trim();
+  if(!email) { showToast('⚠️','Entre ton email d\'abord !'); return; }
+  try {
+    await auth.sendPasswordResetEmail(email);
+    showToast('📧','Email de réinitialisation envoyé !');
+  } catch(e) {
+    showToast('❌', getFirebaseError(e.code));
+  }
+}
+
+function getFirebaseError(code) {
+  const errors = {
+    'auth/email-already-in-use': 'Cet email est déjà utilisé',
+    'auth/invalid-email': 'Email invalide',
+    'auth/weak-password': 'Mot de passe trop faible (min. 6 caractères)',
+    'auth/user-not-found': 'Aucun compte avec cet email',
+    'auth/wrong-password': 'Mot de passe incorrect',
+    'auth/too-many-requests': 'Trop de tentatives, réessaie plus tard'
+  };
+  return errors[code] || 'Erreur : ' + code;
+}
+
+// ═══════════════════════════════════════════════
+// SAVE PROFILE TO FIRESTORE
+// ═══════════════════════════════════════════════
+async function saveProfile() {
+  const p = document.getElementById('e-prenom').value;
+  const n = document.getElementById('e-nom').value;
+  const u = document.getElementById('e-uname').value;
+  const b = document.getElementById('e-bio').value;
+  const interests = [...document.querySelectorAll('#edit-interests .selected')].map(c => c.textContent.trim());
+  updateProfileUI(p, n, u, b, interests);
+  // Sauver dans Firestore si connecté
+  const user = auth.currentUser;
+  if(user) {
+    try {
+      await db.collection('users').doc(user.uid).update({ prenom: p, nom: n, username: u, bio: b, interests });
+    } catch(e) { /* offline, pas grave */ }
+  }
+  show('s-profile');
+  showToast('✅','Profil mis à jour !');
+}
+
+function updateProfileUI(p, n, u, b, interests) {
+  document.getElementById('prof-name').textContent = p + ' ' + n;
+  document.getElementById('prof-uname').textContent = u;
+  document.getElementById('prof-bio').textContent = b;
+  const init = ((p[0]||'?')+(n[0]||'')).toUpperCase();
+  ['prof-av','edit-av','home-av'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el && !/[^\w]/.test(el.textContent)) el.textContent = init;
+  });
+  if(interests) {
+    const div = document.getElementById('prof-interests');
+    div.innerHTML = '';
+    interests.forEach(i => {
+      const s = document.createElement('span');
+      s.className = 'tag'; s.style.fontSize = '10px'; s.textContent = i;
+      div.appendChild(s);
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════
+// PUBLISH EVENT TO FIRESTORE
+// ═══════════════════════════════════════════════
+async function publishEvent() {
+  const t = document.getElementById('c-title').value.trim();
+  if(!t) { showToast('⚠️','Donne un titre !'); return; }
+  const eventData = {
+    title: t,
+    theme: document.getElementById('c-theme').value,
+    date: document.getElementById('c-date').value,
+    time: document.getElementById('c-time').value,
+    city: document.getElementById('c-city').value,
+    address: document.getElementById('c-addr').value,
+    maxParticipants: document.getElementById('c-max').value,
+    price: document.getElementById('c-price').value,
+    description: document.getElementById('c-desc').value,
+    dressCode: document.getElementById('c-dress').value,
+    music: document.getElementById('c-music').value,
+    access: document.getElementById('c-access').value,
+    gender: document.querySelector('.crit-chip.sel') ? document.querySelector('.crit-chip.sel').textContent : 'Mixte',
+    ageMin: document.getElementById('c-age-min').value || 18,
+    ageMax: document.getElementById('c-age-max').value || 99,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+    createdBy: auth.currentUser ? auth.currentUser.uid : 'demo',
+    participants: 0, status: 'active'
+  };
+  try {
+    await db.collection('events').add(eventData);
+  } catch(e) { /* offline */ }
+  document.getElementById('c-title').value = '';
+  document.getElementById('c-desc').value = '';
+  show('s-home');
+  showToast('🚀','Soirée publiée ! +20 pts Finder');
+}
+
+// ═══════════════════════════════════════════════
+// LOAD ADMIN STATS
+// ═══════════════════════════════════════════════
+async function loadAdminStats() {
+  try {
+    const users = await db.collection('users').get();
+    document.getElementById('stat-users').textContent = users.size;
+    const events = await db.collection('events').get();
+    document.getElementById('stat-events').textContent = events.size;
+  } catch(e) { /* offline */ }
+}
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id === 's-home') { renderCards(); startCountdown(); }
+  if(id === 's-group-chat') { switchGroupTab('chat'); startCountdown(); }
+}
+
+function showToast(icon, msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('ti').textContent = icon;
+  document.getElementById('tm').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ═══════════════════════════════════════════════
+// GEOLOCATION
+// ═══════════════════════════════════════════════
+function getLocation() {
+  if(!navigator.geolocation) { showToast('📍','Géolocalisation non disponible'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude.toFixed(2);
+    const lng = pos.coords.longitude.toFixed(2);
+    document.getElementById('location-tag').textContent = '📍 Localisé';
+    showToast('📍','Position détectée ! Soirées triées par distance');
+  }, () => {
+    showToast('📍','Autorise la localisation pour voir les soirées proches');
+  });
+}
+
+// ═══════════════════════════════════════════════
+// COUNTDOWN
+// ═══════════════════════════════════════════════
+function startCountdown() {
+  const display = document.getElementById('countdown-display');
+  if(!display) return;
+  const target = new Date('2025-03-22T21:00:00');
+  function update() {
+    const now = new Date();
+    const diff = target - now;
+    if(diff <= 0) { display.textContent = '🎉 La soirée a commencé !'; return; }
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    display.textContent = `⏱️ Dans ${d > 0 ? d + 'j ' : ''}${h}h ${m}m ${s}s`;
+  }
+  update();
+  setInterval(update, 1000);
+}
+
+// ═══════════════════════════════════════════════
+// SWIPE SYSTEM
+// ═══════════════════════════════════════════════
+function filterEvents(el, type) {
+  document.querySelectorAll('.fchip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  if(type === 'all') filteredEvents = [...EVENTS];
+  else if(type === 'today') filteredEvents = EVENTS.filter(e => e.date.includes('21 mars') || e.date.includes('22 mars'));
+  else if(type === 'weekend') filteredEvents = EVENTS.filter(e => e.date.includes('Sam') || e.date.includes('Dim'));
+  else if(type === 'dance') filteredEvents = EVENTS.filter(e => e.music.includes('Électro') || e.title.includes('Électro'));
+  else if(type === 'cocktail') filteredEvents = EVENTS.filter(e => e.title.includes('Cocktail') || e.title.includes('Work'));
+  else if(type === 'girls') filteredEvents = EVENTS.filter(e => e.gender.includes('Filles'));
+  else if(type === 'free') filteredEvents = EVENTS.filter(e => e.price === 'Gratuit');
+  cardIdx = 0;
+  renderCards();
+}
+
+function renderCards() {
+  const zone = document.getElementById('swipe-zone');
+  zone.innerHTML = ''; showInfo = false;
+  const evts = filteredEvents;
+  if(cardIdx >= evts.length) {
+    zone.innerHTML = `<div class="empty-stack"><div style="font-size:54px">🎉</div><div style="color:var(--text);font-size:17px;font-weight:700">C'est tout !</div><div style="color:var(--text2);font-size:12px;line-height:1.6;max-width:230px">Tu as vu toutes les soirées disponibles.</div><button class="btn-grad" style="margin-top:8px;" onclick="cardIdx=0;renderCards()">Recommencer 🔄</button></div>`;
+    document.getElementById('swipe-ctr').textContent = '0 soirée restante';
+    return;
+  }
+  const rem = evts.length - cardIdx;
+  document.getElementById('swipe-ctr').textContent = `🎉 ${rem} soirée${rem > 1 ? 's' : ''} près de toi`;
+  for(let i = Math.min(cardIdx + 2, evts.length - 1); i >= cardIdx; i--) {
+    const e = evts[i], isTop = i === cardIdx, off = i - cardIdx;
+    const card = document.createElement('div');
+    card.className = 'swipe-card'; card.id = 'sc-' + i;
+    card.style.cssText = `transform:translateY(${off * -9}px) scale(${1 - off * 0.04}) rotate(${off * 1.5}deg);z-index:${10 - off};opacity:${1 - off * 0.15};height:calc(100% - ${off * 9}px);pointer-events:${isTop ? 'auto' : 'none'};transition:transform 0.3s ease,opacity 0.3s;bottom:${off * 4}px;`;
+    card.innerHTML = buildCard(e, i);
+    zone.appendChild(card);
+    if(isTop) setupDrag(card);
+  }
+}
+
+function buildCard(e, idx) {
+  const atts = e.atts.map((a, i) => `<div style="width:24px;height:24px;border-radius:50%;border:2px solid var(--card);background:${GRADS[i % 5]};color:#fff;font-size:8px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:${i ? '-6px' : '0'}">${a}</div>`).join('');
+  const gTag = e.gender !== '👫 Mixte' ? `<span class="tag tag-red" style="font-size:9px;">${e.gender}</span>` : '';
+  return `<div class="swipe-lbl-j" id="lj-${idx}">REJOINDRE ✅</div><div class="swipe-lbl-p" id="lp-${idx}">PASSER ❌</div>
+  <div class="card-banner ${e.banner}"><div style="font-size:65px;pointer-events:none;">${e.emoji}</div><div class="card-grad-ov"><div style="color:#fff;font-size:17px;font-weight:700">${e.title}</div><div style="color:rgba(255,255,255,0.7);font-size:10px;margin-top:1px">📍 ${e.loc}</div></div></div>
+  <div class="card-body" id="cb-${idx}">
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px"><span class="tag tag-green" style="font-size:9px;">${e.access}</span><span class="tag" style="font-size:9px;">${e.price}</span>${gTag}<span class="tag tag-blue" style="font-size:9px;">${e.ageMin}-${e.ageMax === 99 ? '∞' : e.ageMax} ans</span></div>
+    <div style="color:var(--text2);font-size:11px;margin-bottom:7px">📅 ${e.date}</div>
+    <div style="background:rgba(68,138,255,0.08);border:1px solid rgba(68,138,255,0.15);border-radius:9px;padding:7px 11px;display:flex;align-items:center;gap:7px;margin-bottom:7px"><span style="font-size:14px">⏱️</span><div><div style="color:var(--blue);font-size:12px;font-weight:700">Dans ${e.hours}</div><div style="color:var(--text3);font-size:9px">Compte à rebours</div></div></div>
+    <div style="margin-bottom:7px"><div style="display:flex;justify-content:space-between;color:var(--text2);font-size:10px;margin-bottom:3px"><span>Compatibilité</span><span style="color:var(--pink);font-weight:600">${e.compat}%</span></div><div class="compat-bg"><div class="compat-fill" style="width:${e.compat}%"></div></div></div>
+    <div style="display:flex;align-items:center">${atts}<span style="color:var(--text3);font-size:10px;margin-left:7px">${e.spots} participants</span></div>
+  </div>
+  <div class="card-body" id="cd-${idx}" style="display:none;border-top:1px solid var(--border)">
+    <div style="color:var(--text2);font-size:11px;line-height:1.6;margin-bottom:9px">${e.desc}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px">
+      <div class="dbox"><div class="dbox-lbl">Programme</div><div class="dbox-val" style="white-space:pre-line">${e.prog}</div></div>
+      <div class="dbox"><div class="dbox-lbl">Musique</div><div class="dbox-val">${e.music}</div></div>
+      <div class="dbox"><div class="dbox-lbl">Dress code</div><div class="dbox-val">${e.dress}</div></div>
+      <div class="dbox"><div class="dbox-lbl">Critères</div><div class="dbox-val">${e.gender}<br>${e.ageMin}-${e.ageMax === 99 ? '∞' : e.ageMax} ans</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;background:var(--bg3);border-radius:9px;padding:8px 10px;border:1px solid var(--border)">
+      <div style="width:30px;height:30px;border-radius:50%;background:var(--grad2);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${e.org.split(' ').map(n => n[0]).join('')}</div>
+      <div><div style="color:var(--text);font-size:11px;font-weight:500">${e.org}</div><div style="color:var(--text3);font-size:9px">${e.rating}</div></div>
+    </div>
+  </div>`;
+}
+
+function setupDrag(card) {
+  const onStart = x => { isDrag = true; stX = x; curX = 0; activeCard = card; card.style.transition = 'none'; };
+  const onMove = x => {
+    if(!isDrag || activeCard !== card) return;
+    curX = x - stX;
+    card.style.transform = `translateX(${curX}px) rotate(${curX * 0.08}deg)`;
+    const r = Math.min(Math.abs(curX) / 70, 1);
+    const lj = document.getElementById('lj-' + cardIdx), lp = document.getElementById('lp-' + cardIdx);
+    if(curX > 0) { lj && (lj.style.opacity = r); lp && (lp.style.opacity = 0); }
+    else { lp && (lp.style.opacity = r); lj && (lj.style.opacity = 0); }
+  };
+  const onEnd = () => {
+    if(!isDrag || activeCard !== card) return;
+    isDrag = false;
+    card.style.transition = 'transform 0.4s ease,opacity 0.4s';
+    if(curX > 80) swipeCard('right');
+    else if(curX < -80) swipeCard('left');
+    else {
+      card.style.transform = 'translateX(0) rotate(0)';
+      ['lj-', 'lp-'].forEach(p => { const el = document.getElementById(p + cardIdx); el && (el.style.opacity = 0); });
+    }
+    activeCard = null;
+  };
+  card.addEventListener('mousedown', e => onStart(e.clientX));
+  card.addEventListener('touchstart', e => onStart(e.touches[0].clientX), { passive: true });
+  document.addEventListener('mousemove', e => { if(isDrag && activeCard === card) onMove(e.clientX); });
+  document.addEventListener('touchmove', e => { if(isDrag && activeCard === card) { onMove(e.touches[0].clientX); e.preventDefault(); } }, { passive: false });
+  document.addEventListener('mouseup', onEnd);
+  document.addEventListener('touchend', onEnd);
+}
+
+function swipeCard(dir) {
+  const zone = document.getElementById('swipe-zone'), top = zone.querySelector('.swipe-card');
+  if(!top) return;
+  top.style.transition = 'transform 0.42s ease,opacity 0.42s';
+  if(dir === 'right') { top.style.transform = 'translateX(520px) rotate(28deg)'; showMatchOverlay(filteredEvents[cardIdx]); }
+  else { top.style.transform = 'translateX(-520px) rotate(-28deg)'; top.style.opacity = '0'; }
+  setTimeout(() => { cardIdx++; renderCards(); }, 410);
+}
+
+function showMatchOverlay(e) {
+  const ph = document.getElementById('phone'), ov = document.createElement('div');
+  ov.className = 'match-overlay';
+  ov.innerHTML = `<div style="font-size:30px;letter-spacing:5px">🎉✨🎊</div><div style="font-size:66px">${e.emoji}</div><div style="font-size:20px;font-weight:800;text-align:center;" class="gt">Demande envoyée !</div><div style="color:var(--text);font-size:14px;font-weight:600;text-align:center">${e.title}</div><div style="color:var(--text2);font-size:11px;text-align:center">📍 ${e.loc} · ${e.date}</div><div style="background:rgba(224,64,251,0.1);border:1px solid rgba(224,64,251,0.3);border-radius:11px;padding:10px 14px;text-align:center;width:100%"><div style="color:var(--text2);font-size:11px;">L'organisateur va examiner ta demande. Tu seras notifié(e) dès qu'il accepte !</div></div><div style="background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.25);border-radius:9px;padding:8px 12px;width:100%;text-align:center"><div style="color:var(--gold);font-size:11px;font-weight:600">⚡ +50 pts Finder en attente !</div></div><div style="display:flex;gap:7px;width:100%"><button onclick="this.closest('.match-overlay').remove()" style="flex:1;padding:12px;border-radius:20px;background:transparent;border:1px solid var(--border2);color:var(--text);font-family:'Outfit',sans-serif;font-size:12px;cursor:pointer">Continuer 🎉</button></div>`;
+  ph.appendChild(ov);
+  // Save to Firestore
+  if(auth.currentUser) {
+    db.collection('requests').add({ eventTitle: e.title, userId: auth.currentUser.uid, status: 'pending', createdAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+  }
+}
+
+function toggleInfo() {
+  showInfo = !showInfo;
+  const cb = document.getElementById('cb-' + cardIdx), cd = document.getElementById('cd-' + cardIdx);
+  if(cb && cd) { cb.style.display = showInfo ? 'none' : 'block'; cd.style.display = showInfo ? 'block' : 'none'; }
+}
+
+// ═══════════════════════════════════════════════
+// REGISTER STEPS
+// ═══════════════════════════════════════════════
+function goStep(n) {
+  document.querySelectorAll('.reg-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step' + n).classList.add('active');
+  for(let i = 1; i <= 4; i++) document.getElementById('d' + i).classList.toggle('active', i <= n);
+}
+
+function selIdType(t) {
+  ['card', 'pass', 'permit'].forEach(id => {
+    const el = document.getElementById('idt-' + id);
+    if(el) el.style.borderColor = id === t ? 'var(--pink)' : 'var(--border)';
+  });
+}
+
+function simulateUpload() {
+  document.getElementById('upload-zone').style.borderColor = 'var(--green)';
+  document.getElementById('upload-icon').textContent = '✅';
+  document.getElementById('upload-text').textContent = 'Document vérifié !';
+  document.getElementById('upload-ok').style.display = 'block';
+}
+
+function cycleEmoji() {
+  emojiIdx = (emojiIdx + 1) % emojis.length;
+  ['reg-av', 'edit-av', 'prof-av', 'home-av'].forEach(id => { const el = document.getElementById(id); if(el) el.textContent = emojis[emojiIdx]; });
+}
+
+function toggleInterest(btn) { btn.classList.toggle('selected'); }
+
+// ═══════════════════════════════════════════════
+// GROUPS & CHATS
+// ═══════════════════════════════════════════════
+function acceptReq(btn, name) {
+  const card = btn.closest('.req-card');
+  card.style.opacity = '0.5';
+  showToast('✅', name + ' a été accepté(e) dans la soirée !');
+  setTimeout(() => card.remove(), 600);
+  // Add points
+  showToast('⚡', '+20 pts pour avoir accepté un participant !');
+}
+
+function rejectReq(btn) {
+  btn.closest('.req-card').style.opacity = '0.5';
+  showToast('❌', 'Demande refusée');
+  setTimeout(() => btn.closest('.req-card').remove(), 600);
+}
+
+function switchGroupTab(tab) {
+  ['chat', 'info', 'review', 'photos'].forEach(t => {
+    const content = document.getElementById('gtab-' + t);
+    const tabEl = document.getElementById('tab-' + t);
+    const inputBar = document.getElementById('group-input-bar');
+    if(content) { content.style.display = t === tab ? 'flex' : 'none'; if(t === tab) content.style.flexDirection = 'column'; }
+    if(tabEl) { tabEl.style.color = t === tab ? 'var(--pink)' : 'var(--text3)'; tabEl.style.borderBottom = t === tab ? '2px solid var(--pink)' : '2px solid transparent'; }
+    if(inputBar) inputBar.style.display = tab === 'chat' ? 'flex' : 'none';
+  });
+}
+
+function sendGroupMsg() {
+  const inp = document.getElementById('grp-in'), txt = inp.value.trim();
+  if(!txt) return;
+  const msgs = document.getElementById('gtab-chat');
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;justify-content:flex-end;';
+  const b = document.createElement('div');
+  b.className = 'bubble bubble-out'; b.textContent = txt;
+  wrap.appendChild(b); msgs.appendChild(wrap); inp.value = ''; msgs.scrollTop = msgs.scrollHeight;
+}
+
+function sendPrivateMsg() {
+  const inp = document.getElementById('pc-in'), txt = inp.value.trim();
+  if(!txt) return;
+  const msgs = document.getElementById('pchat-msgs');
+  const b = document.createElement('div');
+  b.className = 'bubble bubble-out'; b.textContent = txt;
+  msgs.appendChild(b); inp.value = ''; msgs.scrollTop = msgs.scrollHeight;
+  setTimeout(() => {
+    const r = document.createElement('div');
+    r.className = 'bubble bubble-in'; r.textContent = '👍 Super, à bientôt !';
+    msgs.appendChild(r); msgs.scrollTop = msgs.scrollHeight;
+  }, 800);
+}
+
+function requestPrivateChat(initials, name) {
+  document.getElementById('pchat-modal-title').textContent = 'Demande envoyée à ' + name;
+  document.getElementById('pchat-modal-desc').textContent = name + ' doit accepter avant que vous puissiez vous écrire.';
+  document.getElementById('pchat-modal').style.display = 'block';
+}
+
+function acceptPrivateChat(btn, initials, name) {
+  const wrap = btn.closest('#pchat-request');
+  wrap && wrap.remove();
+  showToast('✅', 'Tu peux maintenant écrire à ' + name);
+  show('s-private-chat');
+}
+
+function addFriend(name) {
+  showToast('➕', name + ' ajouté(e) en ami(e) ! +10 pts');
+}
+
+// ═══════════════════════════════════════════════
+// REPORT & MODALS
+// ═══════════════════════════════════════════════
+function openReportModal(user) {
+  document.getElementById('report-modal').style.display = 'block';
+}
+
+function closeModal(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+function selReport(btn) {
+  document.querySelectorAll('.report-btn').forEach(b => { b.style.borderColor = 'var(--border)'; b.style.background = 'var(--bg3)'; });
+  btn.style.borderColor = 'var(--red)'; btn.style.background = 'rgba(255,64,96,0.1)';
+}
+
+function submitReport() {
+  // Save report to Firestore
+  if(auth.currentUser) {
+    db.collection('reports').add({
+      reportedBy: auth.currentUser.uid,
+      details: document.getElementById('report-details').value,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      status: 'pending'
+    }).catch(() => {});
+  }
+  closeModal('report-modal');
+  showToast('✅', 'Signalement envoyé à la modération. Merci !');
+}
+
+// ═══════════════════════════════════════════════
+// QR CODE
+// ═══════════════════════════════════════════════
+function showQR() {
+  document.getElementById('qr-modal').style.display = 'block';
+  const container = document.getElementById('qr-code-container');
+  container.innerHTML = '';
+  if(typeof QRCode !== 'undefined') {
+    new QRCode(container, {
+      text: 'FINDER-TICKET-SOIREE-DEGUISEMENTS-' + (auth.currentUser ? auth.currentUser.uid : 'DEMO') + '-20250322',
+      width: 180, height: 180,
+      colorDark: '#e040fb', colorLight: '#1a1a26',
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  } else {
+    container.innerHTML = '<div style="width:180px;height:180px;background:var(--bg3);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:12px;text-align:center;padding:20px;">QR Code<br>Ticket valide</div>';
+  }
+}
+
+// ═══════════════════════════════════════════════
+// REVIEW
+// ═══════════════════════════════════════════════
+function rateStar(rowId, val) {
+  const row = document.getElementById(rowId);
+  if(!row) return;
+  row.dataset.val = val;
+  row.querySelectorAll('.star').forEach((s, i) => s.classList.toggle('lit', i < val));
+}
+
+function submitReview() {
+  const cats = ['sr-ambiance', 'sr-lieu', 'sr-music', 'sr-accueil'];
+  const allRated = cats.every(id => parseInt(document.getElementById(id).dataset.val) > 0);
+  if(!allRated) { showToast('⚠️', 'Note tous les critères !'); return; }
+  // Save to Firestore anonymously
+  const reviewData = {
+    ambiance: parseInt(document.getElementById('sr-ambiance').dataset.val),
+    lieu: parseInt(document.getElementById('sr-lieu').dataset.val),
+    music: parseInt(document.getElementById('sr-music').dataset.val),
+    accueil: parseInt(document.getElementById('sr-accueil').dataset.val),
+    text: document.getElementById('review-text').value,
+    eventId: 'soiree-deguisements',
+    anonymous: true,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+  db.collection('reviews').add(reviewData).catch(() => {});
+  document.getElementById('review-form').innerHTML = `<div style="text-align:center;padding:20px;"><div style="font-size:44px;margin-bottom:10px;">🎉</div><div style="color:var(--text);font-size:15px;font-weight:600;margin-bottom:5px;">Avis envoyé !</div><div style="color:var(--text2);font-size:12px;line-height:1.6;">Merci ! Il est anonyme et aide la communauté.</div><div style="background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.25);border-radius:9px;padding:9px;margin-top:10px;"><div style="color:var(--gold);font-size:12px;font-weight:600">⚡ +30 points gagnés !</div></div></div>`;
+  showToast('⚡', '+30 pts Finder pour ton avis !');
+}
+
+// ═══════════════════════════════════════════════
+// CREATE CRITERIA
+// ═══════════════════════════════════════════════
+function selGender(g) {
+  ['mixed', 'f', 'm'].forEach(id => { const el = document.getElementById('g-' + id); if(el) el.classList.toggle('sel', id === g); });
+}
+
+// ═══════════════════════════════════════════════
+// PARRAINAGE
+// ═══════════════════════════════════════════════
+function shareReferral() {
+  const userId = auth.currentUser ? auth.currentUser.uid.substring(0, 8) : 'DEMO';
+  const link = `https://finder-app.netlify.app?ref=${userId}`;
+  if(navigator.share) {
+    navigator.share({ title: 'Finder — find your party!', text: 'Rejoins-moi sur Finder pour trouver des soirées ! 🎉', url: link });
+  } else {
+    navigator.clipboard.writeText(link).then(() => showToast('📋', 'Lien copié ! Partage-le avec tes amis'));
+  }
+}
+
+// ═══════════════════════════════════════════════
+// PWA INSTALL
+// ═══════════════════════════════════════════════
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-prompt').style.display = 'flex';
+});
+
+function installPWA() {
+  if(deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(choice => {
+      if(choice.outcome === 'accepted') showToast('📲', 'Finder installé sur ton téléphone !');
+      deferredPrompt = null;
+      document.getElementById('install-prompt').style.display = 'none';
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════
+// SERVICE WORKER (PWA)
+// ═══════════════════════════════════════════════
+if('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// ═══════════════════════════════════════════════
+// REAL TIME CLOCK
+// ═══════════════════════════════════════════════
+setInterval(() => {
+  const now = new Date();
+  const timeStr = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  document.querySelectorAll('.status span:first-child').forEach(el => { el.textContent = timeStr; });
+}, 30000);
+</script>
+</body>
+</html>
